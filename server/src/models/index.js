@@ -710,6 +710,16 @@ export const GroupMember = model("GroupMember", groupMemberSchema);
 export const GroupPost = model("GroupPost", groupPostSchema);
 export const GroupReply = model("GroupReply", groupReplySchema);
 
+/* ------------------------------------------------------- RateLimitBucket */
+const rateLimitBucketSchema = new Schema({
+  key: { type: String, required: true, unique: true },
+  hits: { type: Number, default: 0 },
+  resetAt: { type: Date, required: true },
+});
+rateLimitBucketSchema.index({ resetAt: 1 }, { expireAfterSeconds: 0 });
+
+export const RateLimitBucket = model("RateLimitBucket", rateLimitBucketSchema);
+
 /* ----------------------------------------------------- ChatSessionMeta (7.7) */
 const chatSessionMetaSchema = new Schema(
   {

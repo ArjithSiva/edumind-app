@@ -11,6 +11,7 @@ import { requestLogger } from "./lib/logger.js";
 import { protect } from "./middleware/auth.js";
 import { notFound, errorHandler } from "./middleware/error.js";
 import { activeProvider, activeModel, aiConfigured, livePing, resolveOverrideFromRequest } from "./services/ai.js";
+import { createRateLimitStore } from "./services/rateLimitStore.js";
 
 import authRoutes from "./routes/auth.js";
 import tutorRoutes from "./routes/tutor.js";
@@ -75,11 +76,15 @@ app.use(express.json({ limit: "1mb" }));
 app.use(requestLogger);
 
 /* ---------------------------------------------------------- rate limits */
-app.use("/api/auth", rateLimit({
+const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 40,
+  standardHeaders: true,
+  legacyHeaders: false,
+  store: createRateLimitStore({ prefix: "rl:auth:", windowMs: 15 * 60 * 1000 }),
   message: { message: "Too many attempts. Wait 15 minutes and try again." },
-}));
+});
+app.use("/api/auth", ensureMongo, authLimiter);
 
 /* -------------------------------------------------------------- health & docs */
 app.get("/", (_req, res) => res.json({ name: "EduMind AI API", version: "1.0.0", docs: "/api/docs" }));
@@ -117,10 +122,13 @@ app.get("/api/docs", (_req, res) => res.json(openApiSpec));
 const aiCheckLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  store: createRateLimitStore({ prefix: "rl:aicheck:", windowMs: 60 * 1000 }),
   message: { message: "Too many connection tests. Wait a minute and try again." },
 });
 // Signed-in users only: it makes a real (billable) upstream call with a caller-chosen model.
-app.get("/api/health/ai-check", aiCheckLimiter, ensureMongo, protect, async (req, res, next) => {
+app.get("/api/health/ai-check", ensureMongo, protect, aiCheckLimiter, async (req, res, next) => {
   try {
     const override = req.query.model
       ? { provider: req.query.provider || undefined, model: String(req.query.model) }

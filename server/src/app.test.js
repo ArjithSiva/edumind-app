@@ -6,6 +6,10 @@ vi.mock("./lib/mongo.js", () => ({
   connectMongo: async () => {},
 }));
 
+vi.mock("./services/rateLimitStore.js", () => ({
+  createRateLimitStore: () => undefined,
+}));
+
 let app;
 
 beforeAll(async () => {

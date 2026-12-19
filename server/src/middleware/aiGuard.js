@@ -1,5 +1,6 @@
 import rateLimit from "express-rate-limit";
 import { quotaStore } from "../services/quota.js";
+import { createRateLimitStore } from "../services/rateLimitStore.js";
 import { asyncHandler } from "./error.js";
 
 const perMinMax = Number(process.env.AI_RATE_LIMIT_PER_MIN) || 30;
@@ -9,10 +10,14 @@ const dailyDemoLimit = Number(process.env.AI_DAILY_DEMO_LIMIT) || 30;
 /**
  * Per-minute AI rate limiter keyed strictly on authenticated user._id
  * (never on client-supplied headers). Must be mounted AFTER `protect`.
+ * Backed by Upstash Redis when configured, else MongoDB atomic buckets.
  */
 export const aiRateLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: perMinMax,
+  standardHeaders: true,
+  legacyHeaders: false,
+  store: createRateLimitStore({ prefix: "rl:ai:", windowMs: 60 * 1000 }),
   keyGenerator: (req) => (req.user?._id ? String(req.user._id) : req.ip),
   message: {
     code: "RATE_LIMITED",
