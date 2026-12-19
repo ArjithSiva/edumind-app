@@ -54,8 +54,15 @@ const BANNER_ICON = { info: Info, warn: AlertTriangle, error: XCircle, success: 
 
 export function Banner({ kind = "info", children }) {
   const Icon = BANNER_ICON[kind] || Info;
+  const isUrgent = kind === "error" || kind === "warn";
   return (
-    <motion.div className={`banner ${kind}`} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>
+    <motion.div
+      className={`banner ${kind}`}
+      role={isUrgent ? "alert" : "status"}
+      aria-live={isUrgent ? "assertive" : "polite"}
+      initial={{ opacity: 0, y: -6 }}
+      animate={{ opacity: 1, y: 0 }}
+    >
       <Icon size={15} />
       <span>{children}</span>
     </motion.div>

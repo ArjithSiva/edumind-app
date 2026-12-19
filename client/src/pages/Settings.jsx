@@ -35,7 +35,10 @@ export default function Settings() {
   const [subjects, setSubjects] = useState([]);
   const [customSubject, setCustomSubject] = useState("");
   const [saved, setSaved] = useState(false);
-  const [error, setError] = useState("");
+  const [profileError, setProfileError] = useState("");
+  const [a11yError, setA11yError] = useState("");
+  const [shareError, setShareError] = useState("");
+  const [aiError, setAiError] = useState("");
   const [busy, setBusy] = useState(false);
   const [health, setHealth] = useState(null);
   const [liveCheck, setLiveCheck] = useState(null);
@@ -43,8 +46,11 @@ export default function Settings() {
   // Account security state
   const [pwForm, setPwForm] = useState({ currentPassword: "", newPassword: "", confirm: "" });
   const [pwMsg, setPwMsg] = useState("");
+  const [pwError, setPwError] = useState("");
   const [emailForm, setEmailForm] = useState({ newEmail: "", password: "" });
   const [emailMsg, setEmailMsg] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const [dangerError, setDangerError] = useState("");
   const [confirmDeleteEmail, setConfirmDeleteEmail] = useState("");
   const [accountBusy, setAccountBusy] = useState(false);
   const deleteDialogRef = useRef(null);
@@ -90,9 +96,9 @@ export default function Settings() {
 
   async function save(e) {
     e.preventDefault();
-    if (!subjects.length) return setError("Keep at least one subject — your plan is built from these.");
+    if (!subjects.length) return setProfileError("Keep at least one subject — your plan is built from these.");
     setBusy(true);
-    setError("");
+    setProfileError("");
     try {
       const payload = {
         ...form,
@@ -105,7 +111,7 @@ export default function Settings() {
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
     } catch (err) {
-      setError(errMsg(err, "Couldn't save your changes."));
+      setProfileError(errMsg(err, "Couldn't save your changes."));
     } finally {
       setBusy(false);
     }
@@ -113,10 +119,10 @@ export default function Settings() {
 
   async function changePassword(e) {
     e.preventDefault();
-    setError("");
+    setPwError("");
     setPwMsg("");
-    if (pwForm.newPassword.length < 8) return setError("New password must be at least 8 characters.");
-    if (pwForm.newPassword !== pwForm.confirm) return setError("New passwords do not match.");
+    if (pwForm.newPassword.length < 8) return setPwError("New password must be at least 8 characters.");
+    if (pwForm.newPassword !== pwForm.confirm) return setPwError("New passwords do not match.");
     setAccountBusy(true);
     try {
       const { data } = await api.put("/api/auth/password", {
@@ -126,7 +132,7 @@ export default function Settings() {
       setPwForm({ currentPassword: "", newPassword: "", confirm: "" });
       setPwMsg(data.message || "Password updated.");
     } catch (err) {
-      setError(errMsg(err, "Couldn't update password."));
+      setPwError(errMsg(err, "Couldn't update password."));
     } finally {
       setAccountBusy(false);
     }
@@ -134,7 +140,7 @@ export default function Settings() {
 
   async function changeEmail(e) {
     e.preventDefault();
-    setError("");
+    setEmailError("");
     setEmailMsg("");
     setAccountBusy(true);
     try {
@@ -143,14 +149,14 @@ export default function Settings() {
       setEmailForm({ newEmail: "", password: "" });
       setEmailMsg(data.message || "Email updated.");
     } catch (err) {
-      setError(errMsg(err, "Couldn't update email."));
+      setEmailError(errMsg(err, "Couldn't update email."));
     } finally {
       setAccountBusy(false);
     }
   }
 
   async function exportData() {
-    setError("");
+    setDangerError("");
     try {
       const { data } = await api.get("/api/auth/export");
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
@@ -161,13 +167,13 @@ export default function Settings() {
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      setError(errMsg(err, "Couldn't export your data."));
+      setDangerError(errMsg(err, "Couldn't export your data."));
     }
   }
 
   async function handleDeleteAccount(e) {
     e.preventDefault();
-    setError("");
+    setDangerError("");
     setAccountBusy(true);
     try {
       await api.delete("/api/auth/me", { data: { confirmEmail: confirmDeleteEmail.trim() } });
@@ -175,7 +181,7 @@ export default function Settings() {
       await logout();
       navigate("/login", { replace: true });
     } catch (err) {
-      setError(errMsg(err, "Couldn't delete account."));
+      setDangerError(errMsg(err, "Couldn't delete account."));
     } finally {
       setAccountBusy(false);
     }
@@ -183,7 +189,6 @@ export default function Settings() {
 
   return (
     <Page>
-      {error && <Banner kind="error">{error}</Banner>}
       {notice && (
         <Banner kind="info">
           <div className="row" style={{ justifyContent: "space-between", width: "100%" }}>
@@ -200,6 +205,7 @@ export default function Settings() {
           <p className="sec-sub">
             These shape every explanation, quiz and study block EduMind generates.
           </p>
+          {profileError && <Banner kind="error">{profileError}</Banner>}
 
           <form onSubmit={save}>
             <div className="field">
@@ -355,6 +361,7 @@ export default function Settings() {
           <Card>
             <h3 className="sec-title">Accessibility Modes</h3>
             <p className="sec-sub">Tailor typography, contrast, and motion across the app</p>
+            {a11yError && <Banner kind="error">{a11yError}</Banner>}
             <div className="stack" style={{ gap: 10 }}>
               <label className="row" style={{ justifyContent: "space-between", cursor: "pointer" }}>
                 <span>Dyslexia-friendly spacing</span>
@@ -362,10 +369,11 @@ export default function Settings() {
                   type="checkbox"
                   checked={Boolean(user?.accessibility?.dyslexiaFont)}
                   onChange={async (e) => {
+                    setA11yError("");
                     try {
                       const { data } = await api.put("/api/auth/me", { accessibility: { dyslexiaFont: e.target.checked } });
                       setUser(data.user);
-                    } catch (err) { setError(errMsg(err)); }
+                    } catch (err) { setA11yError(errMsg(err)); }
                   }}
                 />
               </label>
@@ -375,10 +383,11 @@ export default function Settings() {
                   type="checkbox"
                   checked={Boolean(user?.accessibility?.highContrast)}
                   onChange={async (e) => {
+                    setA11yError("");
                     try {
                       const { data } = await api.put("/api/auth/me", { accessibility: { highContrast: e.target.checked } });
                       setUser(data.user);
-                    } catch (err) { setError(errMsg(err)); }
+                    } catch (err) { setA11yError(errMsg(err)); }
                   }}
                 />
               </label>
@@ -388,10 +397,11 @@ export default function Settings() {
                   type="checkbox"
                   checked={Boolean(user?.accessibility?.reducedMotion)}
                   onChange={async (e) => {
+                    setA11yError("");
                     try {
                       const { data } = await api.put("/api/auth/me", { accessibility: { reducedMotion: e.target.checked } });
                       setUser(data.user);
-                    } catch (err) { setError(errMsg(err)); }
+                    } catch (err) { setA11yError(errMsg(err)); }
                   }}
                 />
               </label>
@@ -404,10 +414,11 @@ export default function Settings() {
                       type="button"
                       className={`chip ${(user?.accessibility?.textSize || "md") === sz ? "on" : ""}`}
                       onClick={async () => {
+                        setA11yError("");
                         try {
                           const { data } = await api.put("/api/auth/me", { accessibility: { textSize: sz } });
                           setUser(data.user);
-                        } catch (err) { setError(errMsg(err)); }
+                        } catch (err) { setA11yError(errMsg(err)); }
                       }}
                     >
                       {sz.toUpperCase()}
@@ -421,15 +432,17 @@ export default function Settings() {
           <Card>
             <h3 className="sec-title">Shareable Progress Card</h3>
             <p className="sec-sub">Opt-in public link showing only your name, avatar, streak, and level</p>
+            {shareError && <Banner kind="error">{shareError}</Banner>}
             <div className="row wrap" style={{ gap: 8 }}>
               <button
                 type="button"
                 className={`btn sm ${user?.shareCard?.enabled ? "outline" : "primary"}`}
                 onClick={async () => {
+                  setShareError("");
                   try {
                     const { data } = await api.post("/api/share/toggle", { enabled: !user?.shareCard?.enabled });
                     setUser({ ...user, shareCard: data });
-                  } catch (err) { setError(errMsg(err)); }
+                  } catch (err) { setShareError(errMsg(err)); }
                 }}
               >
                 {user?.shareCard?.enabled ? "Disable link" : "Enable public link"}
@@ -449,6 +462,7 @@ export default function Settings() {
           <Card>
             <h3 className="sec-title">Server</h3>
             <p className="sec-sub">Useful when something isn't loading</p>
+            {aiError && <Banner kind="error">{aiError}</Banner>}
             {!health ? (
               <span className="muted" style={{ fontSize: 13 }}>Checking…</span>
             ) : (
@@ -475,7 +489,15 @@ export default function Settings() {
             <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid var(--border)" }}>
               <div className="row wrap" style={{ justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 8 }}>
                 <span className="muted" style={{ fontSize: 12.5 }}>Global default model</span>
-                <button type="button" className="link-btn" onClick={refreshModels} disabled={modelsLoading}>
+                <button
+                  type="button"
+                  className="link-btn"
+                  onClick={async () => {
+                    setAiError("");
+                    try { await refreshModels(); } catch (err) { setAiError(errMsg(err, "Couldn't refresh model catalog.")); }
+                  }}
+                  disabled={modelsLoading}
+                >
                   {modelsLoading ? "Refreshing…" : "Refresh catalog"}
                 </button>
               </div>
@@ -543,6 +565,7 @@ export default function Settings() {
             <h3 className="sec-title">Account &amp; Security</h3>
             <p className="sec-sub">{user?.email}</p>
 
+            {pwError && <Banner kind="error">{pwError}</Banner>}
             {pwMsg && <Banner kind="success">{pwMsg}</Banner>}
             <form onSubmit={changePassword} className="stack" style={{ gap: 8, marginBottom: 14 }}>
               <div className="field" style={{ marginBottom: 0 }}>
@@ -570,6 +593,7 @@ export default function Settings() {
               </button>
             </form>
 
+            {emailError && <Banner kind="error">{emailError}</Banner>}
             {emailMsg && <Banner kind="success">{emailMsg}</Banner>}
             <form onSubmit={changeEmail} className="stack" style={{ gap: 8, marginBottom: 14, paddingTop: 12, borderTop: "1px solid var(--border)" }}>
               <div className="grid g2" style={{ gap: 8 }}>
@@ -591,6 +615,7 @@ export default function Settings() {
               </button>
             </form>
 
+            {dangerError && <Banner kind="error">{dangerError}</Banner>}
             <div className="stack" style={{ gap: 8, paddingTop: 12, borderTop: "1px solid var(--border)" }}>
               <button type="button" className="btn outline full" onClick={exportData}>
                 <Download size={14} /> Export my data (JSON)
@@ -605,7 +630,7 @@ export default function Settings() {
                 type="button"
                 className="link-btn"
                 style={{ color: "var(--red)", marginTop: 4 }}
-                onClick={() => { setConfirmDeleteEmail(""); deleteDialogRef.current?.showModal(); }}
+                onClick={() => { setDangerError(""); setConfirmDeleteEmail(""); deleteDialogRef.current?.showModal(); }}
               >
                 <Trash2 size={13} /> Delete my account
               </button>
@@ -614,6 +639,7 @@ export default function Settings() {
 
           <dialog ref={deleteDialogRef} style={{ border: "1px solid var(--line-strong)", borderRadius: 14, padding: 20, maxWidth: 420, background: "var(--surface)", color: "var(--text)" }}>
             <h3 style={{ marginTop: 0 }}>Delete account</h3>
+            {dangerError && <Banner kind="error">{dangerError}</Banner>}
             <p className="muted" style={{ fontSize: 13, lineHeight: 1.55 }}>
               This permanently deletes your profile, chats, quiz attempts, goals, tasks, and assignments.
               Community doubts and answers are anonymised. Type <strong>{user?.email}</strong> to confirm.
