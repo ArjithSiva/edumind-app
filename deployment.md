@@ -110,9 +110,7 @@ Skip `seed` if you do not want demo data — but then the **Try demo account** b
 | Tutor answer appears only at the end / stops after 60 s | Streaming buffered or `maxDuration` hit; check Function logs for the request |
 | Signup says "email already exists" for a new email | You skipped `npm run db:indexes` / data from an old DB — run indexes, or `db:reset` |
 
-Known limits on serverless (by design for a free-tier portfolio app): per-IP rate limiters are per-instance memory
-(login brute-force protection is weak) — add Upstash Redis if you need strict limits; Ops feature-flag toggles are
-not persisted across instances.
+Rate limiting uses Upstash Redis when `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are set, with an atomic MongoDB fallback (`RateLimitBucket`) when unset. Ops feature-flag toggles are persisted in MongoDB (`FeatureFlag`) and cached briefly (5 s) so they apply consistently across serverless instances.
 
 ## 5. PWA Caching & Updates (Phase 8A)
 

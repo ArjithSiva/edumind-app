@@ -227,7 +227,7 @@ client/src/
 - Owner password-reset CLI: `node server/scripts/reset-password.js <email> <newPassword>`
 - `helmet` security headers, `zod` request validation, and `JWT_SECRET` boot validation
 - Quiz answer keys are stripped before questions reach the browser — grading is server-side only, so you can't read the answers out of devtools
-- Rate limiting on auth (40 per 15 min) and user-keyed AI routes (`AI_RATE_LIMIT_PER_MIN`, plus `MongoQuotaStore` daily caps `AI_DAILY_USER_LIMIT` / `AI_DAILY_DEMO_LIMIT`)
+- Serverless-safe rate limiting on auth (40 per 15 min), `ai-check` (5 per min), and user-keyed AI routes (`AI_RATE_LIMIT_PER_MIN`, plus daily caps `AI_DAILY_USER_LIMIT` / `AI_DAILY_DEMO_LIMIT`), backed by Upstash Redis when configured or atomic MongoDB buckets (`RateLimitBucket` / `AiQuota`) otherwise
 - Model output is HTML-escaped before rendering, so a prompt injection can't inject markup
 - Every route scopes queries to `req.user._id` — one account can't read another's data
 
