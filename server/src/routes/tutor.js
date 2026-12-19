@@ -71,7 +71,7 @@ router.patch("/sessions/:id/meta", validateBody(tutorSessionMetaSchema), asyncHa
   const meta = await ChatSessionMeta.findOneAndUpdate(
     { userId: req.user._id, sessionId: req.params.id },
     { $set: update },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: "after" }
   ).lean();
   res.json({ meta });
 }));
@@ -81,7 +81,7 @@ router.post("/messages/:id/feedback", validateBody(tutorFeedbackSchema), asyncHa
   const msg = await ChatMessage.findOneAndUpdate(
     { _id: req.params.id, user: req.user._id, role: "assistant" },
     { $set: { feedback: req.body.feedback } },
-    { new: true }
+    { returnDocument: "after" }
   ).lean();
   if (!msg) return res.status(404).json({ message: "Message not found" });
   res.json({ message: msg });

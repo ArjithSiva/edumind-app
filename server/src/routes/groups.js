@@ -70,7 +70,7 @@ router.put("/profile", validateBody(studyProfileSchema), asyncHandler(async (req
   const profile = await StudyProfile.findOneAndUpdate(
     { userId: req.user._id },
     { $set: req.body },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: "after" }
   ).lean();
   res.json({ profile });
 }));

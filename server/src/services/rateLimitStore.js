@@ -72,7 +72,7 @@ export class MongoRateLimitStore {
     const active = await this.model.findOneAndUpdate(
       { key: bKey, resetAt: { $gt: now } },
       { $inc: { hits: 1 } },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (active) {
       return { totalHits: active.hits, resetTime: active.resetAt };
@@ -83,7 +83,7 @@ export class MongoRateLimitStore {
       const reset = await this.model.findOneAndUpdate(
         { key: bKey, resetAt: { $lte: now } },
         { $set: { hits: 1, resetAt: nextReset } },
-        { new: true }
+        { returnDocument: "after" }
       );
       if (reset) {
         return { totalHits: reset.hits, resetTime: reset.resetAt };
@@ -96,7 +96,7 @@ export class MongoRateLimitStore {
         const retry = await this.model.findOneAndUpdate(
           { key: bKey },
           { $inc: { hits: 1 } },
-          { new: true }
+          { returnDocument: "after" }
         );
         if (retry) {
           return { totalHits: retry.hits, resetTime: retry.resetAt };

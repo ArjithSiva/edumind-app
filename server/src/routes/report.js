@@ -2,7 +2,7 @@ import { Router } from "express";
 import { protect } from "../middleware/auth.js";
 import { DailyRollup, TopicMastery, UserStats } from "../models/index.js";
 import { computeTopicMastery } from "../services/engine/mastery.js";
-import { computeConsistency, recommendNextActions } from "../services/engine/behaviour.js";
+import { computeConsistency, buildNextActions } from "../services/engine/behaviour.js";
 import { toLocalDay, previousDayString as previousDay } from "../services/activity.js";
 
 const router = Router();
@@ -47,11 +47,10 @@ router.get("/weekly", async (req, res, next) => {
     }));
     const weakTopics = computedMastery.filter((m) => m.status === "weak").slice(0, 5);
     const strongTopics = computedMastery.filter((m) => m.status === "strong").slice(0, 5);
-    const consistency = computeConsistency(rollups, today);
-    const nextActions = recommendNextActions({
-      weakTopics,
+    const consistency = computeConsistency(rollups, { timezone: tz });
+    const nextActions = buildNextActions({
+      topics: computedMastery,
       consistency,
-      dropOffDays: consistency.daysSinceLastActive || 0,
     });
 
     res.json({

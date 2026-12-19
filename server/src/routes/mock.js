@@ -264,7 +264,7 @@ router.patch("/sessions/:id/answer", validateBody(saveMockAnswerSchema), asyncHa
   const item = await MockItem.findOneAndUpdate(
     { sessionId: session._id, userId: req.user._id, index: req.body.itemIndex },
     { $set: update },
-    { new: true }
+    { returnDocument: "after" }
   ).lean();
 
   if (!item) return res.status(404).json({ message: "Question not found." });
@@ -369,7 +369,7 @@ router.post("/items/:itemId/flag", validateBody(flagMockItemSchema), asyncHandle
   const item = await MockItem.findOneAndUpdate(
     { _id: req.params.itemId, userId: req.user._id },
     { $set: { flaggedDisagree: true, flagReason: req.body.reason || "User disagreed with AI grade" } },
-    { new: true }
+    { returnDocument: "after" }
   ).lean();
   if (!item) return res.status(404).json({ message: "Mock item not found." });
   res.json({ ok: true, item });

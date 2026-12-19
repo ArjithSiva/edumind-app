@@ -10,7 +10,7 @@ export class MongoQuotaStore {
     const incremented = await AiQuota.findOneAndUpdate(
       { userId, day, count: { $lt: limit } },
       { $inc: { count: 1 } },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (incremented) {
       return { allowed: true, remaining: Math.max(0, limit - incremented.count), limit };
@@ -24,7 +24,7 @@ export class MongoQuotaStore {
         const retry = await AiQuota.findOneAndUpdate(
           { userId, day, count: { $lt: limit } },
           { $inc: { count: 1 } },
-          { new: true }
+          { returnDocument: "after" }
         );
         if (retry) {
           return { allowed: true, remaining: Math.max(0, limit - retry.count), limit };

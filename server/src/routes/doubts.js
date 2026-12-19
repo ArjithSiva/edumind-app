@@ -46,7 +46,7 @@ router.get("/", asyncHandler(async (req, res) => {
 
 /** GET /api/doubts/:id */
 router.get("/:id", asyncHandler(async (req, res) => {
-  const doubt = await Doubt.findByIdAndUpdate(req.params.id, { $inc: { views: 1 } }, { new: true }).lean();
+  const doubt = await Doubt.findByIdAndUpdate(req.params.id, { $inc: { views: 1 } }, { returnDocument: "after" }).lean();
   if (!doubt) return res.status(404).json({ message: "Doubt not found" });
   res.json({ doubt });
 }));

@@ -71,7 +71,7 @@ export async function setFlagOverrideAsync(name, value, { updatedBy = null, mode
   await model.findOneAndUpdate(
     { name },
     { $set: { enabled, updatedBy } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: "after" }
   );
   runtimeOverrides.set(name, enabled);
   lastLoadedAt = Date.now();

@@ -159,7 +159,7 @@ router.post(
           model: generated.model,
         },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: "after" }
     ).lean();
 
     await recordActivity(req.user, {

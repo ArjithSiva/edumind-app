@@ -76,7 +76,7 @@ router.put("/weights", validateBody(readinessWeightsSchema), asyncHandler(async 
   const doc = await SyllabusWeight.findOneAndUpdate(
     { userId: req.user._id, subjectId },
     { $set: { weights } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: "after" }
   ).lean();
 
   res.json({ subjectId, weights: doc.weights, aiSuggestedWeights: doc.aiSuggested || {} });

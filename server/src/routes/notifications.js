@@ -32,7 +32,7 @@ router.post("/:id/read", async (req, res, next) => {
     const doc = await Notification.findOneAndUpdate(
       { _id: req.params.id, userId: req.user._id },
       { $set: { read: true } },
-      { new: true }
+      { returnDocument: "after" }
     ).lean();
     if (!doc) return res.status(404).json({ message: "Notification not found" });
     res.json(doc);
