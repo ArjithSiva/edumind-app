@@ -43,6 +43,63 @@ import {
 } from "../models/index.js";
 
 /**
+ * Transfer ownership of any StudyGroup owned by `userId` to the earliest
+ * remaining member, or delete the group and all its members/posts/replies if
+ * no other member exists.
+ */
+export async function transferOrDeleteOwnedGroups(
+  userId,
+  models = { StudyGroup, GroupMember, GroupPost, GroupReply }
+) {
+  const ownedGroups = await models.StudyGroup.find({ ownerId: userId }).select("_id").lean();
+  for (const group of ownedGroups) {
+    const nextOwner = await models.GroupMember.findOne({
+      groupId: group._id,
+      userId: { $ne: userId },
+    })
+      .sort({ joinedAt: 1, _id: 1 })
+      .lean();
+
+    if (nextOwner) {
+      await models.StudyGroup.updateOne({ _id: group._id }, { $set: { ownerId: nextOwner.userId } });
+      await models.GroupMember.updateOne({ _id: nextOwner._id }, { $set: { role: "owner" } });
+    } else {
+      await models.GroupReply.deleteMany({ groupId: group._id });
+      await models.GroupPost.deleteMany({ groupId: group._id });
+      await models.GroupMember.deleteMany({ groupId: group._id });
+      await models.StudyGroup.deleteOne({ _id: group._id });
+    }
+  }
+}
+
+/**
+ * Transfer ownership of any Classroom taught by `userId` to the earliest
+ * remaining member, or delete the classroom and its memberships if empty.
+ */
+export async function transferOrDeleteOwnedClassrooms(
+  userId,
+  models = { Classroom, ClassroomMember }
+) {
+  const ownedClassrooms = await models.Classroom.find({ teacherId: userId }).select("_id").lean();
+  for (const cls of ownedClassrooms) {
+    const nextTeacher = await models.ClassroomMember.findOne({
+      classroomId: cls._id,
+      studentId: { $ne: userId },
+    })
+      .sort({ joinedAt: 1, _id: 1 })
+      .lean();
+
+    if (nextTeacher) {
+      await models.Classroom.updateOne({ _id: cls._id }, { $set: { teacherId: nextTeacher.studentId } });
+      await models.ClassroomMember.deleteOne({ _id: nextTeacher._id });
+    } else {
+      await models.ClassroomMember.deleteMany({ classroomId: cls._id });
+      await models.Classroom.deleteOne({ _id: cls._id });
+    }
+  }
+}
+
+/**
  * Registry of every collection that holds user-owned data (Phase 4.7).
  * Every entry defines `export(userId)` and `erase(userId)` so account export
  * and deletion can never miss a feature's collection.
@@ -225,6 +282,11 @@ export const userDataRegistry = [
     erase: (userId) => StudyProfile.deleteMany({ userId }),
   },
   {
+    name: "StudyGroup",
+    export: (userId) => StudyGroup.find({ ownerId: userId }).lean(),
+    erase: (userId) => transferOrDeleteOwnedGroups(userId),
+  },
+  {
     name: "GroupMember",
     export: (userId) => GroupMember.find({ userId }).lean(),
     erase: (userId) => GroupMember.deleteMany({ userId }),
@@ -232,7 +294,10 @@ export const userDataRegistry = [
   {
     name: "GroupPost",
     export: (userId) => GroupPost.find({ userId }).lean(),
-    erase: (userId) => GroupPost.deleteMany({ userId }),
+    erase: async (userId) => {
+      await GroupPost.updateMany({ hiddenFor: userId }, { $pull: { hiddenFor: userId } });
+      await GroupPost.deleteMany({ userId });
+    },
   },
   {
     name: "GroupReply",
@@ -257,7 +322,7 @@ export const userDataRegistry = [
   {
     name: "Classroom",
     export: (userId) => Classroom.find({ teacherId: userId }).lean(),
-    erase: (userId) => Classroom.deleteMany({ teacherId: userId }),
+    erase: (userId) => transferOrDeleteOwnedClassrooms(userId),
   },
   {
     name: "ClassroomMember",
