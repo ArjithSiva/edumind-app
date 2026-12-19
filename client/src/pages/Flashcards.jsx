@@ -14,6 +14,8 @@ const RATINGS = [
 export default function Flashcards() {
   const [due, setDue] = useState([]);
   const [all, setAll] = useState([]);
+  const [nextCursor, setNextCursor] = useState(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [flipped, setFlipped] = useState(false);
@@ -32,11 +34,31 @@ export default function Flashcards() {
       ]);
       setDue(dueRes.data.cards || []);
       setAll(allRes.data.items || []);
+      setNextCursor(allRes.data.nextCursor || null);
       setFlipped(false);
     } catch (e) {
       setError(errMsg(e));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadMore = async () => {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    setError("");
+    try {
+      const { data } = await api.get(`/api/flashcards?limit=40&cursor=${encodeURIComponent(nextCursor)}`);
+      const incoming = data.items || [];
+      setAll((prev) => {
+        const seen = new Set(prev.map((c) => c._id));
+        return [...prev, ...incoming.filter((c) => !seen.has(c._id))];
+      });
+      setNextCursor(data.nextCursor || null);
+    } catch (e) {
+      setError(errMsg(e));
+    } finally {
+      setLoadingMore(false);
     }
   };
 
@@ -197,6 +219,13 @@ export default function Flashcards() {
                 </button>
               </div>
             ))}
+            {nextCursor && (
+              <div style={{ display: "flex", justifyContent: "center", marginTop: 8 }}>
+                <button type="button" className="btn ghost sm" onClick={loadMore} disabled={loadingMore}>
+                  {loadingMore ? "Loading…" : "Load more"}
+                </button>
+              </div>
+            )}
           </div>
         )}
       </section>

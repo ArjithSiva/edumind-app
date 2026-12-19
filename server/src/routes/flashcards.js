@@ -4,25 +4,30 @@ import { validateBody } from "../middleware/validate.js";
 import { createFlashcardSchema, reviewFlashcardSchema } from "@edumind/shared/schemas";
 import { Flashcard, NoteArtefact } from "../models/index.js";
 import { computeSm2 } from "../services/flashcards/sm2.js";
+import {
+  encodeFlashcardCursor,
+  decodeFlashcardCursor,
+  buildFlashcardPageFilter,
+} from "../services/flashcards/cursor.js";
 import { recordActivity } from "../services/activity.js";
 
 const router = Router();
 router.use(protect);
 
-// Paginated list of flashcards
+// Paginated list of flashcards (compound cursor on dueAt + _id)
 router.get("/", async (req, res, next) => {
   try {
     const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 30));
-    const cursor = req.query.cursor ? new Date(String(req.query.cursor)) : null;
-    const filter = { userId: req.user._id };
-    if (cursor && !Number.isNaN(cursor.getTime())) {
-      filter.createdAt = { $lt: cursor };
-    }
-    const cards = await Flashcard.find(filter).sort({ dueAt: 1, createdAt: -1 }).limit(limit + 1).lean();
+    const cursor = req.query.cursor ? decodeFlashcardCursor(String(req.query.cursor)) : null;
+    const filter = buildFlashcardPageFilter(req.user._id, cursor);
+    const cards = await Flashcard.find(filter)
+      .sort({ dueAt: 1, _id: 1 })
+      .limit(limit + 1)
+      .lean();
     const hasMore = cards.length > limit;
     const items = hasMore ? cards.slice(0, limit) : cards;
-    const nextCursor = hasMore ? items[items.length - 1].createdAt : null;
-    res.json({ items, nextCursor });
+    const nextCursor = hasMore ? encodeFlashcardCursor(items[items.length - 1]) : null;
+    res.json({ items, nextCursor, hasMore });
   } catch (err) {
     next(err);
   }
