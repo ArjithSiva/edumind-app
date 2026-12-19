@@ -1,0 +1,205 @@
+import { useEffect, useState } from "react";
+import { Layers, Plus, RotateCw, Trash2, CheckCircle2 } from "lucide-react";
+import { api, errMsg } from "../api";
+import { Banner, Empty, Skeleton } from "../components/ui";
+import { ReadAloudButton } from "../components/ReadAloudButton";
+
+const RATINGS = [
+  { label: "Again", quality: 1, tone: "danger" },
+  { label: "Hard", quality: 3, tone: "ghost" },
+  { label: "Good", quality: 4, tone: "primary" },
+  { label: "Easy", quality: 5, tone: "ghost" },
+];
+
+export default function Flashcards() {
+  const [due, setDue] = useState([]);
+  const [all, setAll] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [flipped, setFlipped] = useState(false);
+  const [front, setFront] = useState("");
+  const [back, setBack] = useState("");
+  const [topicId, setTopicId] = useState("general");
+  const [saving, setSaving] = useState(false);
+
+  const load = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [dueRes, allRes] = await Promise.all([
+        api.get("/api/flashcards/due"),
+        api.get("/api/flashcards?limit=40"),
+      ]);
+      setDue(dueRes.data.cards || []);
+      setAll(allRes.data.items || []);
+      setFlipped(false);
+    } catch (e) {
+      setError(errMsg(e));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const current = due[0];
+
+  const handleReview = async (quality) => {
+    if (!current) return;
+    try {
+      await api.post(`/api/flashcards/${current._id}/review`, { quality });
+      setDue((prev) => prev.slice(1));
+      setFlipped(false);
+      load();
+    } catch (e) {
+      setError(errMsg(e));
+    }
+  };
+
+  const handleCreate = async (e) => {
+    e.preventDefault();
+    if (!front.trim() || !back.trim()) return;
+    setSaving(true);
+    setError("");
+    try {
+      await api.post("/api/flashcards", { front: front.trim(), back: back.trim(), topicId: topicId.trim() || "general" });
+      setFront("");
+      setBack("");
+      await load();
+    } catch (err) {
+      setError(errMsg(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (id) => {
+    try {
+      await api.delete(`/api/flashcards/${id}`);
+      await load();
+    } catch (e) {
+      setError(errMsg(e));
+    }
+  };
+
+  if (loading) return <Skeleton rows={5} />;
+
+  return (
+    <div style={{ display: "grid", gap: 18 }}>
+      {error && <Banner kind="error">{error}</Banner>}
+
+      <section className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <h2 style={{ margin: 0, display: "flex", alignItems: "center", gap: 8, fontSize: 18 }}>
+            <Layers size={18} /> Due for Review ({due.length})
+          </h2>
+          {current && <ReadAloudButton text={flipped ? current.back : current.front} />}
+        </div>
+
+        {!current ? (
+          <div style={{ padding: "20px 0", display: "flex", alignItems: "center", gap: 10 }}>
+            <CheckCircle2 size={20} style={{ color: "var(--green, #16a34a)" }} />
+            <span>All caught up! No flashcards due right now.</span>
+          </div>
+        ) : (
+          <div style={{ marginTop: 14, display: "grid", gap: 12 }}>
+            <div
+              className="card"
+              style={{
+                background: "var(--bg-subtle)",
+                minHeight: 140,
+                display: "grid",
+                placeItems: "center",
+                textAlign: "center",
+                padding: 20,
+              }}
+            >
+              <div>
+                <div className="muted" style={{ fontSize: 11, textTransform: "uppercase", marginBottom: 6 }}>
+                  {flipped ? "Answer" : "Prompt"} · {current.topicId || "general"}
+                </div>
+                <div style={{ fontSize: 17, fontWeight: 600 }}>
+                  {flipped ? current.back : current.front}
+                </div>
+              </div>
+            </div>
+
+            {!flipped ? (
+              <button type="button" className="btn primary" onClick={() => setFlipped(true)}>
+                <RotateCw size={14} /> Show Answer
+              </button>
+            ) : (
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {RATINGS.map((r) => (
+                  <button key={r.label} type="button" className={`btn ${r.tone}`} onClick={() => handleReview(r.quality)}>
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
+      <section className="card">
+        <h3 style={{ margin: "0 0 12px", display: "flex", alignItems: "center", gap: 8, fontSize: 16 }}>
+          <Plus size={16} /> Add Flashcard
+        </h3>
+        <form onSubmit={handleCreate} style={{ display: "grid", gap: 10 }}>
+          <input
+            className="input"
+            placeholder="Front (question or term)"
+            value={front}
+            onChange={(e) => setFront(e.target.value)}
+            required
+          />
+          <textarea
+            className="input"
+            rows={2}
+            placeholder="Back (answer or explanation)"
+            value={back}
+            onChange={(e) => setBack(e.target.value)}
+            required
+          />
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <input
+              className="input"
+              style={{ maxWidth: 220 }}
+              placeholder="Topic tag (e.g. recursion)"
+              value={topicId}
+              onChange={(e) => setTopicId(e.target.value)}
+            />
+            <button type="submit" className="btn primary" disabled={saving}>
+              {saving ? "Saving…" : "Create Card"}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section className="card">
+        <h3 style={{ margin: "0 0 12px", fontSize: 16 }}>Your Deck ({all.length})</h3>
+        {all.length === 0 ? (
+          <Empty title="No flashcards yet" body="Add cards above or import them from Smart Notes." />
+        ) : (
+          <div style={{ display: "grid", gap: 8 }}>
+            {all.map((c) => (
+              <div key={c._id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "10px 12px", border: "1px solid var(--border)", borderRadius: 10 }}>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontWeight: 600, fontSize: 14 }}>{c.front}</div>
+                  <div className="muted" style={{ fontSize: 12 }}>
+                    {c.topicId} · interval {c.interval}d · due {new Date(c.dueAt).toLocaleDateString()}
+                  </div>
+                </div>
+                <button type="button" className="btn ghost sm" onClick={() => handleDelete(c._id)} aria-label="Delete flashcard">
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

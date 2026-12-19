@@ -1,0 +1,217 @@
+{
+  "streams": [
+    {
+      "id": "engineering",
+      "name": "Engineering & Technology",
+      "yearLabel": "Year",
+      "yearOptions": [
+        { "value": 1, "label": "Year 1" },
+        { "value": 2, "label": "Year 2" },
+        { "value": 3, "label": "Year 3" },
+        { "value": 4, "label": "Year 4" }
+      ],
+      "programmes": [
+        {
+          "id": "cse-ai",
+          "name": "CS / IT / AI-DS",
+          "subjects": [
+            { "id": "python", "name": "Python", "topics": [{ "id": "python-loops", "name": "Loops and Iteration" }, { "id": "python-functions", "name": "Functions and Scope" }, { "id": "python-oop", "name": "Object-Oriented Python" }] },
+            { "id": "dsa", "name": "Data Structures", "topics": [{ "id": "dsa-recursion", "name": "Recursion" }, { "id": "dsa-stacks-queues", "name": "Stacks and Queues" }, { "id": "dsa-trees", "name": "Trees and Graphs" }, { "id": "dsa-bigo", "name": "Big-O Complexity" }] },
+            { "id": "dbms", "name": "DBMS", "topics": [{ "id": "dbms-joins", "name": "SQL Joins" }, { "id": "dbms-normalization", "name": "Normalization" }, { "id": "dbms-transactions", "name": "Transactions & ACID" }] },
+            { "id": "web-dev", "name": "Web Development", "topics": [{ "id": "web-react", "name": "React Fundamentals" }, { "id": "web-rest", "name": "REST APIs & Auth" }, { "id": "web-css", "name": "Responsive CSS" }] },
+            { "id": "ml", "name": "Machine Learning", "topics": [{ "id": "ml-supervised", "name": "Regression & Classification" }, { "id": "ml-eval", "name": "Model Evaluation" }] }
+          ]
+        },
+        {
+          "id": "ece-eee",
+          "name": "ECE / EEE",
+          "subjects": [
+            { "id": "signals", "name": "Signals & Systems", "topics": [{ "id": "sig-fourier", "name": "Fourier Transform" }, { "id": "sig-laplace", "name": "Laplace Transform" }] },
+            { "id": "digital-elec", "name": "Digital Electronics", "topics": [{ "id": "de-kmap", "name": "Karnaugh Maps" }, { "id": "de-flipflops", "name": "Flip-Flops & Counters" }] },
+            { "id": "circuits", "name": "Circuit Theory", "topics": [{ "id": "cir-thevenin", "name": "Thevenin & Norton Theorems" }] },
+            { "id": "microcontrollers", "name": "Microcontrollers", "topics": [{ "id": "mcu-timers", "name": "Timers & Interrupts" }] }
+          ]
+        },
+        {
+          "id": "mech-civil",
+          "name": "Mechanical / Civil",
+          "subjects": [
+            { "id": "thermo", "name": "Thermodynamics", "topics": [{ "id": "thermo-laws", "name": "Laws of Thermodynamics" }, { "id": "thermo-cycles", "name": "Carnot & Rankine Cycles" }] },
+            { "id": "fluid-mech", "name": "Fluid Mechanics", "topics": [{ "id": "fm-bernoulli", "name": "Bernoulli's Equation" }] },
+            { "id": "som", "name": "Strength of Materials", "topics": [{ "id": "som-bending", "name": "Shear Force & Bending Moment" }] },
+            { "id": "structural", "name": "Structural Analysis", "topics": [{ "id": "str-trusses", "name": "Trusses & Beams" }] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "medicine",
+      "name": "Medicine, Nursing & Pharmacy",
+      "yearLabel": "Year",
+      "yearOptions": [
+        { "value": 1, "label": "Year 1" },
+        { "value": 2, "label": "Year 2" },
+        { "value": 3, "label": "Year 3" },
+        { "value": 4, "label": "Year 4" },
+        { "value": 5, "label": "Year 5" }
+      ],
+      "programmes": [
+        {
+          "id": "mbbs-nursing",
+          "name": "MBBS / Nursing / Allied Health",
+          "subjects": [
+            { "id": "anatomy", "name": "Human Anatomy", "topics": [{ "id": "anat-cardio", "name": "Cardiovascular System" }, { "id": "anat-neuro", "name": "Neuroanatomy" }] },
+            { "id": "physiology", "name": "Human Physiology", "topics": [{ "id": "phys-renal", "name": "Renal Physiology" }, { "id": "phys-resp", "name": "Respiratory Mechanics" }] },
+            { "id": "pharmacology", "name": "Pharmacology", "topics": [{ "id": "pharm-pk", "name": "Pharmacokinetics" }, { "id": "pharm-abx", "name": "Antimicrobials" }] },
+            { "id": "pathology", "name": "Pathology", "topics": [{ "id": "path-inflam", "name": "Inflammation & Repair" }] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "commerce",
+      "name": "Commerce & Business",
+      "yearLabel": "Year",
+      "yearOptions": [
+        { "value": 1, "label": "Year 1" },
+        { "value": 2, "label": "Year 2" },
+        { "value": 3, "label": "Year 3" },
+        { "value": 4, "label": "Year 4" }
+      ],
+      "programmes": [
+        {
+          "id": "bcom-bba",
+          "name": "B.Com / BBA / Finance",
+          "subjects": [
+            { "id": "fin-acc", "name": "Financial Accounting", "topics": [{ "id": "acc-balance", "name": "Balance Sheet & Trial Balance" }, { "id": "acc-ratios", "name": "Financial Ratios" }] },
+            { "id": "microecon", "name": "Microeconomics", "topics": [{ "id": "econ-elasticity", "name": "Demand Elasticity" }, { "id": "econ-market", "name": "Market Structures" }] },
+            { "id": "corp-law", "name": "Corporate Law", "topics": [{ "id": "law-contracts", "name": "Contract Law Basics" }] },
+            { "id": "bus-stats", "name": "Business Statistics", "topics": [{ "id": "stat-hyp", "name": "Hypothesis Testing" }] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arts",
+      "name": "Arts & Humanities",
+      "yearLabel": "Year",
+      "yearOptions": [
+        { "value": 1, "label": "Year 1" },
+        { "value": 2, "label": "Year 2" },
+        { "value": 3, "label": "Year 3" }
+      ],
+      "programmes": [
+        {
+          "id": "ba-humanities",
+          "name": "History, PolSci, Psychology & Sociology",
+          "subjects": [
+            { "id": "history", "name": "Modern History", "topics": [{ "id": "hist-indep", "name": "Indian Independence Movement" }, { "id": "hist-world", "name": "World Wars & Geopolitics" }] },
+            { "id": "psychology", "name": "Psychology", "topics": [{ "id": "psych-cog", "name": "Cognitive Psychology" }, { "id": "psych-mem", "name": "Memory & Conditioning" }] },
+            { "id": "polsci", "name": "Political Science", "topics": [{ "id": "pol-const", "name": "Constitutional Frameworks" }] },
+            { "id": "sociology", "name": "Sociology", "topics": [{ "id": "soc-strat", "name": "Social Stratification" }] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "science",
+      "name": "Pure Science",
+      "yearLabel": "Year",
+      "yearOptions": [
+        { "value": 1, "label": "Year 1" },
+        { "value": 2, "label": "Year 2" },
+        { "value": 3, "label": "Year 3" },
+        { "value": 4, "label": "Year 4" }
+      ],
+      "programmes": [
+        {
+          "id": "bsc-pcmb",
+          "name": "Maths / Physics / Chemistry / Biology",
+          "subjects": [
+            { "id": "mathematics", "name": "Mathematics", "topics": [{ "id": "math-calc", "name": "Calculus & Derivatives" }, { "id": "math-linalg", "name": "Linear Algebra" }, { "id": "math-prob", "name": "Probability" }] },
+            { "id": "physics", "name": "Physics", "topics": [{ "id": "phy-mech", "name": "Classical Mechanics" }, { "id": "phy-em", "name": "Electromagnetism" }, { "id": "phy-quantum", "name": "Quantum Basics" }] },
+            { "id": "chemistry", "name": "Chemistry", "topics": [{ "id": "chem-org", "name": "Organic Reaction Mechanisms" }, { "id": "chem-thermo", "name": "Chemical Thermodynamics" }] },
+            { "id": "biology", "name": "Biology", "topics": [{ "id": "bio-genetics", "name": "Genetics & Inheritance" }, { "id": "bio-cell", "name": "Cell Biology" }] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "school",
+      "name": "School (CBSE / State Board 9–12)",
+      "yearLabel": "Class",
+      "yearOptions": [
+        { "value": 9, "label": "Class 9" },
+        { "value": 10, "label": "Class 10" },
+        { "value": 11, "label": "Class 11" },
+        { "value": 12, "label": "Class 12" }
+      ],
+      "programmes": [
+        {
+          "id": "cbse-state-11-12",
+          "name": "Class 9–12",
+          "subjects": [
+            { "id": "school-math", "name": "Mathematics", "topics": [{ "id": "sch-trig", "name": "Trigonometry" }, { "id": "sch-quad", "name": "Quadratic Equations" }, { "id": "sch-integ", "name": "Integrals" }] },
+            { "id": "school-phy", "name": "Physics", "topics": [{ "id": "sch-optics", "name": "Ray & Wave Optics" }, { "id": "sch-motion", "name": "Laws of Motion" }] },
+            { "id": "school-chem", "name": "Chemistry", "topics": [{ "id": "sch-equil", "name": "Chemical Equilibrium" }, { "id": "sch-periodic", "name": "Periodic Classification" }] },
+            { "id": "school-bio", "name": "Biology", "topics": [{ "id": "sch-photo", "name": "Photosynthesis" }, { "id": "sch-human", "name": "Human Reproduction & Genetics" }] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "competitive",
+      "name": "Competitive Exams",
+      "yearLabel": "Stage",
+      "yearOptions": [
+        { "value": 11, "label": "Class 11" },
+        { "value": 12, "label": "Class 12" },
+        { "value": 1, "label": "Dropper / Gap Year" },
+        { "value": 2, "label": "Graduate / Prep" }
+      ],
+      "programmes": [
+        {
+          "id": "neet-jee",
+          "name": "NEET / JEE",
+          "subjects": [
+            { "id": "comp-phy", "name": "Physics (NEET/JEE)", "topics": [{ "id": "cj-rot", "name": "Rotational Mechanics" }, { "id": "cj-electro", "name": "Electrostatics" }] },
+            { "id": "comp-chem", "name": "Chemistry (NEET/JEE)", "topics": [{ "id": "cj-goc", "name": "General Organic Chemistry" }, { "id": "cj-kinetics", "name": "Chemical Kinetics" }] },
+            { "id": "comp-bio", "name": "Biology (NEET)", "topics": [{ "id": "cj-plant", "name": "Plant Physiology" }, { "id": "cj-biotech", "name": "Biotechnology" }] },
+            { "id": "comp-math", "name": "Mathematics (JEE)", "topics": [{ "id": "cj-coord", "name": "Coordinate Geometry" }, { "id": "cj-vectors", "name": "Vectors & 3D" }] }
+          ]
+        },
+        {
+          "id": "gate-upsc-cat-tnpsc",
+          "name": "GATE / UPSC / TNPSC / CAT",
+          "subjects": [
+            { "id": "aptitude", "name": "Quantitative Aptitude", "topics": [{ "id": "apt-percent", "name": "Percentages & Ratios" }, { "id": "apt-time-work", "name": "Time & Work" }, { "id": "apt-di", "name": "Data Interpretation" }] },
+            { "id": "polity", "name": "Indian Polity & Governance", "topics": [{ "id": "pol-fr", "name": "Fundamental Rights" }, { "id": "pol-parl", "name": "Parliament & Federalism" }] },
+            { "id": "verbal", "name": "Verbal Ability & RC", "topics": [{ "id": "verb-rc", "name": "Reading Comprehension" }, { "id": "verb-logic", "name": "Critical Reasoning" }] },
+            { "id": "gate-cs", "name": "GATE CS Core", "topics": [{ "id": "gcs-os", "name": "Operating Systems" }, { "id": "gcs-cn", "name": "Computer Networks" }] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "languages",
+      "name": "Languages",
+      "yearLabel": "Level",
+      "yearOptions": [
+        { "value": 1, "label": "Level 1" },
+        { "value": 2, "label": "Level 2" },
+        { "value": 3, "label": "Level 3" },
+        { "value": 4, "label": "Level 4" }
+      ],
+      "programmes": [
+        {
+          "id": "en-ta",
+          "name": "English & Tamil",
+          "subjects": [
+            { "id": "english", "name": "English", "topics": [{ "id": "eng-grammar", "name": "Grammar & Syntax" }, { "id": "eng-writing", "name": "Academic & Essay Writing" }] },
+            { "id": "tamil", "name": "Tamil", "topics": [{ "id": "ta-ilakkanam", "name": "Tamil Ilakkanam (Grammar)" }, { "id": "ta-sangam", "name": "Sangam Literature" }] }
+          ]
+        }
+      ]
+    }
+  ]
+}

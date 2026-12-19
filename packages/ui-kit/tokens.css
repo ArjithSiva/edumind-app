@@ -1,0 +1,41 @@
+/* Extracted EduMind AI design tokens (Phase 9 / Q16) */
+:root[data-theme="light"] {
+  --navy: #152253;
+  --navy-2: #1c2c6b;
+  --brand: #2f5bea;
+  --brand-hover: #2449c9;
+  --brand-soft: #eaf0ff;
+  --brand-border: #d6e2ff;
+  --bg: #f4f6fc;
+  --surface: #ffffff;
+  --surface-2: #fafbfe;
+  --text: #121a2e;
+  --text-2: #4b5468;
+  --muted: #6b7488;
+  --line: #e4e9f4;
+  --line-strong: #cfd7ea;
+}
+
+:root[data-theme="dark"] {
+  --navy: #0d1226;
+  --navy-2: #151c37;
+  --brand: #5b83ff;
+  --brand-hover: #7396ff;
+  --brand-soft: #1a2445;
+  --brand-border: #26335c;
+  --bg: #0a0e1c;
+  --surface: #111729;
+  --surface-2: #161d33;
+  --text: #e8ecf7;
+  --text-2: #b3bdd6;
+  --muted: #7d88a3;
+  --line: #222b45;
+  --line-strong: #2e3a5c;
+}
+
+:root {
+  --r-sm: 9px;
+  --r: 14px;
+  --r-lg: 20px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}

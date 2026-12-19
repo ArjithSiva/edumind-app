@@ -1,0 +1,18 @@
+[
+  { "id": "python", "name": "Python Programming", "topicIds": ["python-basics", "data-structures"], "searchTerms": ["python programming tutorial", "python practice"] },
+  { "id": "dsa", "name": "Data Structures & Algorithms", "topicIds": ["arrays", "trees", "graphs", "recursion", "dynamic-programming"], "searchTerms": ["data structures algorithms"] },
+  { "id": "sql-db", "name": "SQL & Databases", "topicIds": ["sql-joins", "database-normalization", "indexing"], "searchTerms": ["sql database design"] },
+  { "id": "backend-apis", "name": "REST APIs & Backend Architecture", "topicIds": ["http-rest", "auth-security", "caching"], "searchTerms": ["rest api backend design"] },
+  { "id": "frontend-react", "name": "HTML, CSS & React", "topicIds": ["html-css", "javascript-dom", "react-state"], "searchTerms": ["react modern web development"] },
+  { "id": "cloud-devops", "name": "Cloud, Containers & CI/CD", "topicIds": ["linux-cli", "containers", "ci-cd"], "searchTerms": ["cloud deployment ci cd"] },
+  { "id": "ml-stats", "name": "Statistics & Machine Learning", "topicIds": ["probability", "linear-algebra", "ml-models"], "searchTerms": ["machine learning statistics"] },
+  { "id": "embedded-iot", "name": "Embedded Systems & IoT", "topicIds": ["microcontrollers", "sensors-protocols", "c-embedded"], "searchTerms": ["embedded systems iot"] },
+  { "id": "circuits-vlsi", "name": "Circuit Analysis & VLSI", "topicIds": ["analog-circuits", "digital-logic", "vlsi"], "searchTerms": ["digital logic circuit analysis"] },
+  { "id": "quant-aptitude", "name": "Quantitative Aptitude", "topicIds": ["quant-percentages", "quant-ratios", "quant-time-work"], "searchTerms": ["quantitative aptitude practice"] },
+  { "id": "financial-accounting", "name": "Financial Accounting & Valuation", "topicIds": ["balance-sheet", "ratios-finance", "taxation"], "searchTerms": ["financial accounting basics"] },
+  { "id": "business-analytics", "name": "Excel, BI & Business Analytics", "topicIds": ["spreadsheets", "data-viz", "kpi-analysis"], "searchTerms": ["business analytics excel"] },
+  { "id": "clinical-anatomy", "name": "Anatomy & Clinical Reasoning", "topicIds": ["human-anatomy", "physiology", "pharmacology"], "searchTerms": ["clinical anatomy physiology"] },
+  { "id": "research-writing", "name": "Academic Writing & Critical Analysis", "topicIds": ["essay-structure", "research-methods", "citations"], "searchTerms": ["academic research writing"] },
+  { "id": "physics-math", "name": "Applied Mathematics & Physics", "topicIds": ["calculus", "mechanics", "electromagnetism"], "searchTerms": ["calculus physics problem solving"] },
+  { "id": "communication", "name": "Technical & Professional Communication", "topicIds": ["hr-star-communication", "presentations"], "searchTerms": ["professional communication skills"] }
+]

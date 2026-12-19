@@ -1,0 +1,653 @@
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Sun, Moon, LogOut, Check, Zap, AlertTriangle, Loader2, Download, Trash2 } from "lucide-react";
+import { api, errMsg } from "../api";
+import { useAuth } from "../context/AuthContext";
+import { useTheme } from "../context/ThemeContext";
+import { useModels } from "../context/ModelsContext";
+import { usePwaInstall } from "../hooks/usePwaInstall";
+import { useCatalog } from "../hooks/useCatalog";
+import { Page, Card, Banner } from "../components/ui";
+import { ModelPicker } from "../components/ModelPicker";
+import { ThemedSelect } from "../components/SearchableSelect";
+
+const STYLES = [
+  { id: "hands-on", label: "Hands-on" },
+  { id: "visual", label: "Visual" },
+  { id: "reading", label: "Reading" },
+  { id: "mixed", label: "Mixed" },
+];
+
+const AVATAR_COLORS = ["#2f5bea", "#7a46e0", "#059669", "#d97706", "#dc2626", "#0891b2"];
+
+export default function Settings() {
+  const { user, updateProfile, logout, logoutAll, setUser } = useAuth();
+  const { theme, setTheme } = useTheme();
+  const { getSelection, refreshModels, loading: modelsLoading, notice, dismissNotice, testModel } = useModels();
+  const pwa = usePwaInstall();
+  const { catalog } = useCatalog();
+  const navigate = useNavigate();
+
+  const [form, setForm] = useState({
+    name: "", username: "", avatarColor: "#2f5bea", stream: "engineering", programme: "",
+    department: "", year: 1, dailyTargetMinutes: 60, learningStyle: "mixed", timezone: "UTC",
+  });
+  const [subjects, setSubjects] = useState([]);
+  const [customSubject, setCustomSubject] = useState("");
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [health, setHealth] = useState(null);
+  const [liveCheck, setLiveCheck] = useState(null);
+
+  // Account security state
+  const [pwForm, setPwForm] = useState({ currentPassword: "", newPassword: "", confirm: "" });
+  const [pwMsg, setPwMsg] = useState("");
+  const [emailForm, setEmailForm] = useState({ newEmail: "", password: "" });
+  const [emailMsg, setEmailMsg] = useState("");
+  const [confirmDeleteEmail, setConfirmDeleteEmail] = useState("");
+  const [accountBusy, setAccountBusy] = useState(false);
+  const deleteDialogRef = useRef(null);
+
+  const selected = getSelection("default");
+  const effectiveProvider = selected?.provider || health?.aiProvider || "groq";
+  const effectiveModel = selected?.model || health?.aiModel || "";
+
+  async function testLiveConnection() {
+    setLiveCheck("checking");
+    try {
+      const data = await testModel(effectiveProvider, effectiveModel);
+      setLiveCheck(data);
+    } catch (err) {
+      setLiveCheck({ ok: false, error: errMsg(err, "Couldn't reach the connection test itself.") });
+    }
+  }
+
+  useEffect(() => {
+    if (!user) return;
+    setForm({
+      name: user.name || "",
+      username: user.username || "",
+      avatarColor: user.avatarColor || "#2f5bea",
+      stream: user.stream || "engineering",
+      programme: user.programme || "",
+      department: user.department || "",
+      year: user.year || 1,
+      dailyTargetMinutes: user.dailyTargetMinutes || 60,
+      learningStyle: user.learningStyle || "mixed",
+      timezone: user.timezone || "UTC",
+    });
+    setSubjects(user.subjects || []);
+  }, [user]);
+
+  useEffect(() => {
+    api.get("/api/health").then(({ data }) => setHealth(data)).catch(() => setHealth({ status: "unreachable" }));
+  }, []);
+
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const toggleSubject = (s) =>
+    setSubjects((cur) => (cur.includes(s) ? cur.filter((x) => x !== s) : [...cur, s]));
+
+  async function save(e) {
+    e.preventDefault();
+    if (!subjects.length) return setError("Keep at least one subject — your plan is built from these.");
+    setBusy(true);
+    setError("");
+    try {
+      const payload = {
+        ...form,
+        year: Number(form.year),
+        dailyTargetMinutes: Number(form.dailyTargetMinutes),
+        subjects,
+      };
+      if (!payload.username) delete payload.username;
+      await updateProfile(payload);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+    } catch (err) {
+      setError(errMsg(err, "Couldn't save your changes."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function changePassword(e) {
+    e.preventDefault();
+    setError("");
+    setPwMsg("");
+    if (pwForm.newPassword.length < 8) return setError("New password must be at least 8 characters.");
+    if (pwForm.newPassword !== pwForm.confirm) return setError("New passwords do not match.");
+    setAccountBusy(true);
+    try {
+      const { data } = await api.put("/api/auth/password", {
+        currentPassword: pwForm.currentPassword,
+        newPassword: pwForm.newPassword,
+      });
+      setPwForm({ currentPassword: "", newPassword: "", confirm: "" });
+      setPwMsg(data.message || "Password updated.");
+    } catch (err) {
+      setError(errMsg(err, "Couldn't update password."));
+    } finally {
+      setAccountBusy(false);
+    }
+  }
+
+  async function changeEmail(e) {
+    e.preventDefault();
+    setError("");
+    setEmailMsg("");
+    setAccountBusy(true);
+    try {
+      const { data } = await api.put("/api/auth/email", emailForm);
+      setUser(data.user);
+      setEmailForm({ newEmail: "", password: "" });
+      setEmailMsg(data.message || "Email updated.");
+    } catch (err) {
+      setError(errMsg(err, "Couldn't update email."));
+    } finally {
+      setAccountBusy(false);
+    }
+  }
+
+  async function exportData() {
+    setError("");
+    try {
+      const { data } = await api.get("/api/auth/export");
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `edumind-export-${user?._id || "data"}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(errMsg(err, "Couldn't export your data."));
+    }
+  }
+
+  async function handleDeleteAccount(e) {
+    e.preventDefault();
+    setError("");
+    setAccountBusy(true);
+    try {
+      await api.delete("/api/auth/me", { data: { confirmEmail: confirmDeleteEmail.trim() } });
+      deleteDialogRef.current?.close();
+      await logout();
+      navigate("/login", { replace: true });
+    } catch (err) {
+      setError(errMsg(err, "Couldn't delete account."));
+    } finally {
+      setAccountBusy(false);
+    }
+  }
+
+  return (
+    <Page>
+      {error && <Banner kind="error">{error}</Banner>}
+      {notice && (
+        <Banner kind="info">
+          <div className="row" style={{ justifyContent: "space-between", width: "100%" }}>
+            <span>{notice}</span>
+            <button type="button" className="link-btn" onClick={dismissNotice}>Dismiss</button>
+          </div>
+        </Banner>
+      )}
+      {saved && <Banner kind="success">Profile saved. New quizzes and plans will use these settings.</Banner>}
+
+      <div className="grid split">
+        <Card>
+          <h3 className="sec-title">Learning profile</h3>
+          <p className="sec-sub">
+            These shape every explanation, quiz and study block EduMind generates.
+          </p>
+
+          <form onSubmit={save}>
+            <div className="field">
+              <label htmlFor="sname">Name</label>
+              <input id="sname" autoComplete="name" value={form.name} onChange={set("name")} />
+            </div>
+
+            <div className="grid g2" style={{ gap: 12 }}>
+              <div className="field">
+                <label htmlFor="susername">Username (for friends)</label>
+                <input id="susername" value={form.username} placeholder="e.g. arjith_07"
+                  spellCheck={false} onChange={set("username")} />
+              </div>
+              <div className="field">
+                <label htmlFor="stz">Timezone</label>
+                <input id="stz" value={form.timezone} placeholder="Asia/Kolkata"
+                  spellCheck={false} onChange={set("timezone")} />
+              </div>
+            </div>
+
+            <div className="field">
+              <label>Avatar colour</label>
+              <div className="row wrap" style={{ gap: 8 }}>
+                {AVATAR_COLORS.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setForm((f) => ({ ...f, avatarColor: c }))}
+                    aria-label={`Avatar colour ${c}`}
+                    style={{
+                      width: 26, height: 26, borderRadius: "50%", background: c,
+                      border: form.avatarColor === c ? "2px solid var(--text)" : "2px solid transparent",
+                      cursor: "pointer",
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="grid g2" style={{ gap: 12 }}>
+              <div className="field">
+                <label htmlFor="sdept">Course / Focus</label>
+                <input id="sdept" value={form.department} onChange={set("department")} />
+              </div>
+              <div className="field">
+                <label htmlFor="syear">
+                  {catalog?.streams?.find((s) => s.id === form.stream)?.yearLabel || "Year / Class"}
+                </label>
+                <ThemedSelect
+                  id="syear"
+                  value={form.year}
+                  onChange={(val) => setForm((f) => ({ ...f, year: val }))}
+                  options={
+                    catalog?.streams?.find((s) => s.id === form.stream)?.yearOptions || [
+                      { value: 1, label: "Year 1" },
+                      { value: 2, label: "Year 2" },
+                      { value: 3, label: "Year 3" },
+                      { value: 4, label: "Year 4" },
+                      { value: 9, label: "Class 9" },
+                      { value: 10, label: "Class 10" },
+                      { value: 11, label: "Class 11" },
+                      { value: 12, label: "Class 12" },
+                    ]
+                  }
+                />
+              </div>
+            </div>
+
+            <div className="field">
+              <label>Subjects</label>
+              <div className="row wrap" style={{ gap: 7 }}>
+                {[...new Set([
+                  ...((catalog?.streams?.find((s) => s.id === form.stream)?.programmes?.find((p) => p.id === form.programme)?.subjects || []).map((s) => s.name)),
+                  ...subjects,
+                ])].map((s) => (
+                  <button key={s} type="button" className={`chip ${subjects.includes(s) ? "on" : ""}`}
+                    onClick={() => toggleSubject(s)}>{s}</button>
+                ))}
+              </div>
+              <div className="combo-action-row" style={{ marginTop: 8 }}>
+                <input
+                  className="input"
+                  value={customSubject}
+                  onChange={(e) => setCustomSubject(e.target.value)}
+                  placeholder="Add your own subject…"
+                  maxLength={60}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      const clean = customSubject.trim().slice(0, 60);
+                      if (clean && !subjects.includes(clean) && subjects.length < 12) setSubjects((c) => [...c, clean]);
+                      setCustomSubject("");
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  className="btn combo-add-btn"
+                  disabled={!customSubject.trim() || subjects.length >= 12}
+                  onClick={() => {
+                    const clean = customSubject.trim().slice(0, 60);
+                    if (clean && !subjects.includes(clean) && subjects.length < 12) setSubjects((c) => [...c, clean]);
+                    setCustomSubject("");
+                  }}
+                >
+                  + Add
+                </button>
+              </div>
+            </div>
+
+            <div className="field">
+              <label>How you learn best</label>
+              <div className="row wrap" style={{ gap: 7 }}>
+                {STYLES.map((s) => (
+                  <button key={s.id} type="button"
+                    className={`chip ${form.learningStyle === s.id ? "on" : ""}`}
+                    onClick={() => setForm((f) => ({ ...f, learningStyle: s.id }))}>{s.label}</button>
+                ))}
+              </div>
+            </div>
+
+            <div className="field">
+              <label htmlFor="starget">Daily study target</label>
+              <ThemedSelect
+                id="starget"
+                value={form.dailyTargetMinutes}
+                onChange={(val) => setForm((f) => ({ ...f, dailyTargetMinutes: val }))}
+                options={[30, 45, 60, 90, 120].map((m) => ({ value: m, label: `${m} minutes` }))}
+              />
+              <span className="hint">Used when EduMind sizes your daily study blocks.</span>
+            </div>
+
+            <button className="btn" type="submit" disabled={busy}>
+              {busy ? <><span className="spinner" /> Saving…</> : saved ? <><Check size={15} /> Saved</> : "Save changes"}
+            </button>
+          </form>
+        </Card>
+
+        <div className="stack">
+          <Card>
+            <h3 className="sec-title">Appearance</h3>
+            <p className="sec-sub">Dark mode follows your system setting until you pick one</p>
+            <div className="row" style={{ gap: 9 }}>
+              <button className={`chip ${theme === "light" ? "on" : ""}`} onClick={() => setTheme("light")}>
+                <Sun size={13} style={{ verticalAlign: "-2px", marginRight: 5 }} /> Light
+              </button>
+              <button className={`chip ${theme === "dark" ? "on" : ""}`} onClick={() => setTheme("dark")}>
+                <Moon size={13} style={{ verticalAlign: "-2px", marginRight: 5 }} /> Dark
+              </button>
+            </div>
+          </Card>
+
+          <Card>
+            <h3 className="sec-title">Accessibility Modes</h3>
+            <p className="sec-sub">Tailor typography, contrast, and motion across the app</p>
+            <div className="stack" style={{ gap: 10 }}>
+              <label className="row" style={{ justifyContent: "space-between", cursor: "pointer" }}>
+                <span>Dyslexia-friendly spacing</span>
+                <input
+                  type="checkbox"
+                  checked={Boolean(user?.accessibility?.dyslexiaFont)}
+                  onChange={async (e) => {
+                    try {
+                      const { data } = await api.put("/api/auth/me", { accessibility: { dyslexiaFont: e.target.checked } });
+                      setUser(data.user);
+                    } catch (err) { setError(errMsg(err)); }
+                  }}
+                />
+              </label>
+              <label className="row" style={{ justifyContent: "space-between", cursor: "pointer" }}>
+                <span>High contrast borders</span>
+                <input
+                  type="checkbox"
+                  checked={Boolean(user?.accessibility?.highContrast)}
+                  onChange={async (e) => {
+                    try {
+                      const { data } = await api.put("/api/auth/me", { accessibility: { highContrast: e.target.checked } });
+                      setUser(data.user);
+                    } catch (err) { setError(errMsg(err)); }
+                  }}
+                />
+              </label>
+              <label className="row" style={{ justifyContent: "space-between", cursor: "pointer" }}>
+                <span>Reduced motion</span>
+                <input
+                  type="checkbox"
+                  checked={Boolean(user?.accessibility?.reducedMotion)}
+                  onChange={async (e) => {
+                    try {
+                      const { data } = await api.put("/api/auth/me", { accessibility: { reducedMotion: e.target.checked } });
+                      setUser(data.user);
+                    } catch (err) { setError(errMsg(err)); }
+                  }}
+                />
+              </label>
+              <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
+                <span>Text size</span>
+                <div className="row" style={{ gap: 6 }}>
+                  {["sm", "md", "lg"].map((sz) => (
+                    <button
+                      key={sz}
+                      type="button"
+                      className={`chip ${(user?.accessibility?.textSize || "md") === sz ? "on" : ""}`}
+                      onClick={async () => {
+                        try {
+                          const { data } = await api.put("/api/auth/me", { accessibility: { textSize: sz } });
+                          setUser(data.user);
+                        } catch (err) { setError(errMsg(err)); }
+                      }}
+                    >
+                      {sz.toUpperCase()}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </Card>
+
+          <Card>
+            <h3 className="sec-title">Shareable Progress Card</h3>
+            <p className="sec-sub">Opt-in public link showing only your name, avatar, streak, and level</p>
+            <div className="row wrap" style={{ gap: 8 }}>
+              <button
+                type="button"
+                className={`btn sm ${user?.shareCard?.enabled ? "outline" : "primary"}`}
+                onClick={async () => {
+                  try {
+                    const { data } = await api.post("/api/share/toggle", { enabled: !user?.shareCard?.enabled });
+                    setUser({ ...user, shareCard: data });
+                  } catch (err) { setError(errMsg(err)); }
+                }}
+              >
+                {user?.shareCard?.enabled ? "Disable link" : "Enable public link"}
+              </button>
+              {user?.shareCard?.enabled && user?.shareCard?.slug && (
+                <button
+                  type="button"
+                  className="btn ghost sm"
+                  onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/share/${user.shareCard.slug}`)}
+                >
+                  Copy link
+                </button>
+              )}
+            </div>
+          </Card>
+
+          <Card>
+            <h3 className="sec-title">Server</h3>
+            <p className="sec-sub">Useful when something isn't loading</p>
+            {!health ? (
+              <span className="muted" style={{ fontSize: 13 }}>Checking…</span>
+            ) : (
+              <>
+                <Row label="API status" value={
+                  <span className={`tag ${health.status === "ok" ? "green" : "red"}`}>
+                    {health.status === "ok" ? "Connected" : "Unreachable"}
+                  </span>
+                } />
+                {health.status === "ok" && (
+                  <>
+                    <Row label="Default provider" value={<span className="tag blue">{effectiveProvider}</span>} />
+                    <Row label="Model" value={<code style={{ fontSize: 12 }}>{selected ? effectiveModel : "Auto (task-routed)"}</code>} />
+                    <Row label="API key" value={
+                      <span className={`tag ${health.aiConfigured ? "green" : "amber"}`}>
+                        {health.aiConfigured ? "Present" : "Missing"}
+                      </span>
+                    } />
+                  </>
+                )}
+              </>
+            )}
+
+            <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid var(--border)" }}>
+              <div className="row wrap" style={{ justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                <span className="muted" style={{ fontSize: 12.5 }}>Global default model</span>
+                <button type="button" className="link-btn" onClick={refreshModels} disabled={modelsLoading}>
+                  {modelsLoading ? "Refreshing…" : "Refresh catalog"}
+                </button>
+              </div>
+              <ModelPicker feature="default" align="right" />
+            </div>
+
+            <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid var(--border)" }}>
+              <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
+                <span className="muted" style={{ fontSize: 11.5, lineHeight: 1.5, maxWidth: 200 }}>
+                  Live-tests {effectiveModel || "the active model"}.
+                </span>
+                <button type="button" className="btn ghost" style={{ fontSize: 12.5, padding: "6px 10px" }}
+                  disabled={liveCheck === "checking"} onClick={testLiveConnection}>
+                  {liveCheck === "checking"
+                    ? <><Loader2 size={13} className="spin" /> Testing…</>
+                    : <><Zap size={13} /> Test live connection</>}
+                </button>
+              </div>
+              {liveCheck && liveCheck !== "checking" && (
+                <div style={{ marginTop: 10 }}>
+                  <span className={`tag ${liveCheck.ok ? "green" : "red"}`}>
+                    {liveCheck.ok ? <><Check size={11} /> Live request succeeded</> : <><AlertTriangle size={11} /> Live request failed</>}
+                  </span>
+                  {liveCheck.ok ? (
+                    <p className="muted" style={{ fontSize: 11.5, marginTop: 8, marginBottom: 0, lineHeight: 1.6 }}>
+                      {liveCheck.model} replied in {liveCheck.latencyMs}ms
+                      {liveCheck.cached ? " (cached result — click again to force a fresh call)" : ""}.
+                    </p>
+                  ) : (
+                    <p className="muted" style={{ fontSize: 11.5, marginTop: 8, marginBottom: 0, lineHeight: 1.6, wordBreak: "break-word" }}>
+                      Reason: <code style={{ fontSize: 11 }}>{liveCheck.error}</code>
+                      {liveCheck.cached ? " (cached — click again to re-test)" : ""}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          </Card>
+
+          <Card>
+            <h3 className="sec-title">App &amp; Install</h3>
+            <p className="sec-sub">Install EduMind AI on your phone or desktop for offline read-only access</p>
+            {pwa.isStandalone ? (
+              <span className="tag green">Installed (standalone mode)</span>
+            ) : pwa.canInstallPrompt ? (
+              <button type="button" className="btn full" onClick={pwa.promptInstall}>
+                Install EduMind AI
+              </button>
+            ) : pwa.isIosSafari ? (
+              <p className="muted" style={{ fontSize: 12.5, lineHeight: 1.6, margin: 0 }}>
+                In Safari, tap the <strong>Share</strong> button and choose <strong>Add to Home Screen</strong>.
+                (iOS installed apps keep their own storage, so you&apos;ll sign in once inside the app.)
+              </p>
+            ) : (
+              <p className="muted" style={{ fontSize: 12.5, lineHeight: 1.6, margin: 0 }}>
+                Use your browser&apos;s address-bar or menu &ldquo;Install app&rdquo; option when available.
+              </p>
+            )}
+            <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid var(--border)" }}>
+              <Row label="Version" value={<code style={{ fontSize: 12 }}>v1.0.0</code>} />
+            </div>
+          </Card>
+
+          <Card>
+            <h3 className="sec-title">Account &amp; Security</h3>
+            <p className="sec-sub">{user?.email}</p>
+
+            {pwMsg && <Banner kind="success">{pwMsg}</Banner>}
+            <form onSubmit={changePassword} className="stack" style={{ gap: 8, marginBottom: 14 }}>
+              <div className="field" style={{ marginBottom: 0 }}>
+                <label htmlFor="curpw">Current password</label>
+                <input id="curpw" type="password" autoComplete="current-password"
+                  value={pwForm.currentPassword}
+                  onChange={(e) => setPwForm((f) => ({ ...f, currentPassword: e.target.value }))} required />
+              </div>
+              <div className="grid g2" style={{ gap: 8 }}>
+                <div className="field" style={{ marginBottom: 0 }}>
+                  <label htmlFor="newpw">New password (8+ chars)</label>
+                  <input id="newpw" type="password" autoComplete="new-password" minLength={8}
+                    value={pwForm.newPassword}
+                    onChange={(e) => setPwForm((f) => ({ ...f, newPassword: e.target.value }))} required />
+                </div>
+                <div className="field" style={{ marginBottom: 0 }}>
+                  <label htmlFor="confpw">Confirm new password</label>
+                  <input id="confpw" type="password" autoComplete="new-password" minLength={8}
+                    value={pwForm.confirm}
+                    onChange={(e) => setPwForm((f) => ({ ...f, confirm: e.target.value }))} required />
+                </div>
+              </div>
+              <button className="btn outline sm" type="submit" disabled={accountBusy}>
+                Update password
+              </button>
+            </form>
+
+            {emailMsg && <Banner kind="success">{emailMsg}</Banner>}
+            <form onSubmit={changeEmail} className="stack" style={{ gap: 8, marginBottom: 14, paddingTop: 12, borderTop: "1px solid var(--border)" }}>
+              <div className="grid g2" style={{ gap: 8 }}>
+                <div className="field" style={{ marginBottom: 0 }}>
+                  <label htmlFor="newemail">New email</label>
+                  <input id="newemail" type="email" autoComplete="email"
+                    value={emailForm.newEmail}
+                    onChange={(e) => setEmailForm((f) => ({ ...f, newEmail: e.target.value }))} required />
+                </div>
+                <div className="field" style={{ marginBottom: 0 }}>
+                  <label htmlFor="emailpw">Confirm password</label>
+                  <input id="emailpw" type="password" autoComplete="current-password"
+                    value={emailForm.password}
+                    onChange={(e) => setEmailForm((f) => ({ ...f, password: e.target.value }))} required />
+                </div>
+              </div>
+              <button className="btn outline sm" type="submit" disabled={accountBusy}>
+                Change email
+              </button>
+            </form>
+
+            <div className="stack" style={{ gap: 8, paddingTop: 12, borderTop: "1px solid var(--border)" }}>
+              <button type="button" className="btn outline full" onClick={exportData}>
+                <Download size={14} /> Export my data (JSON)
+              </button>
+              <button type="button" className="btn outline full" onClick={async () => { await logoutAll(); navigate("/login"); }}>
+                <LogOut size={14} /> Sign out of all devices
+              </button>
+              <button type="button" className="btn danger full" onClick={async () => { await logout(); navigate("/login"); }}>
+                <LogOut size={14} /> Sign out
+              </button>
+              <button
+                type="button"
+                className="link-btn"
+                style={{ color: "var(--red)", marginTop: 4 }}
+                onClick={() => { setConfirmDeleteEmail(""); deleteDialogRef.current?.showModal(); }}
+              >
+                <Trash2 size={13} /> Delete my account
+              </button>
+            </div>
+          </Card>
+
+          <dialog ref={deleteDialogRef} style={{ border: "1px solid var(--line-strong)", borderRadius: 14, padding: 20, maxWidth: 420, background: "var(--surface)", color: "var(--text)" }}>
+            <h3 style={{ marginTop: 0 }}>Delete account</h3>
+            <p className="muted" style={{ fontSize: 13, lineHeight: 1.55 }}>
+              This permanently deletes your profile, chats, quiz attempts, goals, tasks, and assignments.
+              Community doubts and answers are anonymised. Type <strong>{user?.email}</strong> to confirm.
+            </p>
+            <form onSubmit={handleDeleteAccount} className="stack" style={{ gap: 10 }}>
+              <input
+                className="input"
+                type="email"
+                placeholder={user?.email}
+                value={confirmDeleteEmail}
+                onChange={(e) => setConfirmDeleteEmail(e.target.value)}
+                required
+              />
+              <div className="row" style={{ gap: 8, justifyContent: "flex-end" }}>
+                <button type="button" className="btn outline" onClick={() => deleteDialogRef.current?.close()}>
+                  Cancel
+                </button>
+                <button type="submit" className="btn danger" disabled={accountBusy || confirmDeleteEmail.trim().toLowerCase() !== (user?.email || "").toLowerCase()}>
+                  {accountBusy ? "Deleting…" : "Permanently delete"}
+                </button>
+              </div>
+            </form>
+          </dialog>
+        </div>
+      </div>
+    </Page>
+  );
+}
+
+function Row({ label, value }) {
+  return (
+    <div className="row" style={{ justifyContent: "space-between", padding: "8px 0", fontSize: 13 }}>
+      <span className="muted">{label}</span>
+      {value}
+    </div>
+  );
+}

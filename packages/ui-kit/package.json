@@ -1,0 +1,10 @@
+{
+  "name": "@edumind/ui-kit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./tokens.css",
+    "./motion.js": "./motion.js"
+  }
+}

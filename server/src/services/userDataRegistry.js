@@ -1,0 +1,282 @@
+import {
+  User,
+  ChatMessage,
+  Quiz,
+  Attempt,
+  Goal,
+  Task,
+  Assignment,
+  Doubt,
+  CareerPlan,
+  ActivityEvent,
+  AiQuota,
+  Job,
+  AiCallLog,
+  TopicMastery,
+  DailyRollup,
+  UserStats,
+  Insight,
+  SyllabusWeight,
+  ExamCalibration,
+  Friendship,
+  DuoStreak,
+  Nudge,
+  SharedGoal,
+  UserBadge,
+  UserReport,
+  MockSession,
+  MockItem,
+  SkillInventory,
+  RoadmapVersion,
+  NoteSource,
+  NoteArtefact,
+  StudyProfile,
+  StudyGroup,
+  GroupMember,
+  GroupPost,
+  GroupReply,
+  ChatSessionMeta,
+  Flashcard,
+  Notification,
+  Classroom,
+  ClassroomMember,
+} from "../models/index.js";
+
+/**
+ * Registry of every collection that holds user-owned data (Phase 4.7).
+ * Every entry defines `export(userId)` and `erase(userId)` so account export
+ * and deletion can never miss a feature's collection.
+ */
+export const userDataRegistry = [
+  {
+    name: "User",
+    export: (userId) => User.findById(userId).lean(),
+    erase: (userId) => User.deleteOne({ _id: userId }),
+  },
+  {
+    name: "ChatMessage",
+    export: (userId) => ChatMessage.find({ user: userId }).lean(),
+    erase: (userId) => ChatMessage.deleteMany({ user: userId }),
+  },
+  {
+    name: "Quiz",
+    export: (userId) => Quiz.find({ user: userId }).lean(),
+    erase: (userId) => Quiz.deleteMany({ user: userId }),
+  },
+  {
+    name: "Attempt",
+    export: (userId) => Attempt.find({ user: userId }).lean(),
+    erase: (userId) => Attempt.deleteMany({ user: userId }),
+  },
+  {
+    name: "Goal",
+    export: (userId) => Goal.find({ user: userId }).lean(),
+    erase: (userId) => Goal.deleteMany({ user: userId }),
+  },
+  {
+    name: "Task",
+    export: (userId) => Task.find({ user: userId }).lean(),
+    erase: (userId) => Task.deleteMany({ user: userId }),
+  },
+  {
+    name: "Assignment",
+    export: (userId) => Assignment.find({ user: userId }).lean(),
+    erase: (userId) => Assignment.deleteMany({ user: userId }),
+  },
+  {
+    name: "Doubt",
+    export: (userId) => Doubt.find({ user: userId }).lean(),
+    // 4.1=A: anonymise community doubts & answers instead of deleting peer discussions
+    erase: async (userId) => {
+      await Doubt.updateMany(
+        { user: userId },
+        { $set: { user: null, authorName: "Deleted user" } }
+      );
+      await Doubt.updateMany(
+        { "answers.author": userId },
+        {
+          $set: {
+            "answers.$[elem].author": null,
+            "answers.$[elem].authorName": "Deleted user",
+          },
+        },
+        { arrayFilters: [{ "elem.author": userId }] }
+      );
+    },
+  },
+  {
+    name: "CareerPlan",
+    export: (userId) => CareerPlan.find({ user: userId }).lean(),
+    erase: (userId) => CareerPlan.deleteMany({ user: userId }),
+  },
+  {
+    name: "ActivityEvent",
+    export: (userId) => ActivityEvent.find({ userId }).lean(),
+    erase: (userId) => ActivityEvent.deleteMany({ userId }),
+  },
+  {
+    name: "AiQuota",
+    export: (userId) => AiQuota.find({ userId }).lean(),
+    erase: (userId) => AiQuota.deleteMany({ userId }),
+  },
+  {
+    name: "Job",
+    export: (userId) => Job.find({ userId }).lean(),
+    erase: (userId) => Job.deleteMany({ userId }),
+  },
+  {
+    name: "AiCallLog",
+    export: (userId) => AiCallLog.find({ userId }).lean(),
+    erase: (userId) => AiCallLog.deleteMany({ userId }),
+  },
+  {
+    name: "TopicMastery",
+    export: (userId) => TopicMastery.find({ userId }).lean(),
+    erase: (userId) => TopicMastery.deleteMany({ userId }),
+  },
+  {
+    name: "DailyRollup",
+    export: (userId) => DailyRollup.find({ userId }).lean(),
+    erase: (userId) => DailyRollup.deleteMany({ userId }),
+  },
+  {
+    name: "UserStats",
+    export: (userId) => UserStats.find({ userId }).lean(),
+    erase: (userId) => UserStats.deleteMany({ userId }),
+  },
+  {
+    name: "Insight",
+    export: (userId) => Insight.find({ userId }).lean(),
+    erase: (userId) => Insight.deleteMany({ userId }),
+  },
+  {
+    name: "SyllabusWeight",
+    export: (userId) => SyllabusWeight.find({ userId }).lean(),
+    erase: (userId) => SyllabusWeight.deleteMany({ userId }),
+  },
+  {
+    name: "ExamCalibration",
+    export: (userId) => ExamCalibration.find({ userId }).lean(),
+    erase: (userId) => ExamCalibration.deleteMany({ userId }),
+  },
+  {
+    name: "Friendship",
+    export: (userId) => Friendship.find({ $or: [{ requester: userId }, { recipient: userId }] }).lean(),
+    erase: (userId) => Friendship.deleteMany({ $or: [{ requester: userId }, { recipient: userId }] }),
+  },
+  {
+    name: "DuoStreak",
+    export: (userId) => DuoStreak.find({ users: userId }).lean(),
+    erase: (userId) => DuoStreak.deleteMany({ users: userId }),
+  },
+  {
+    name: "Nudge",
+    export: (userId) => Nudge.find({ $or: [{ fromUser: userId }, { toUser: userId }] }).lean(),
+    erase: (userId) => Nudge.deleteMany({ $or: [{ fromUser: userId }, { toUser: userId }] }),
+  },
+  {
+    name: "SharedGoal",
+    export: (userId) => SharedGoal.find({ participants: userId }).lean(),
+    erase: (userId) => SharedGoal.deleteMany({ participants: userId }),
+  },
+  {
+    name: "UserBadge",
+    export: (userId) => UserBadge.find({ userId }).lean(),
+    erase: (userId) => UserBadge.deleteMany({ userId }),
+  },
+  {
+    name: "UserReport",
+    export: (userId) => UserReport.find({ reporterId: userId }).lean(),
+    erase: (userId) => UserReport.deleteMany({ reporterId: userId }),
+  },
+  {
+    name: "MockSession",
+    export: (userId) => MockSession.find({ userId }).lean(),
+    erase: (userId) => MockSession.deleteMany({ userId }),
+  },
+  {
+    name: "MockItem",
+    export: (userId) => MockItem.find({ userId }).lean(),
+    erase: (userId) => MockItem.deleteMany({ userId }),
+  },
+  {
+    name: "SkillInventory",
+    export: (userId) => SkillInventory.find({ userId }).lean(),
+    erase: (userId) => SkillInventory.deleteMany({ userId }),
+  },
+  {
+    name: "RoadmapVersion",
+    export: (userId) => RoadmapVersion.find({ userId }).lean(),
+    erase: (userId) => RoadmapVersion.deleteMany({ userId }),
+  },
+  {
+    name: "NoteSource",
+    export: (userId) => NoteSource.find({ userId }).lean(),
+    erase: (userId) => NoteSource.deleteMany({ userId }),
+  },
+  {
+    name: "NoteArtefact",
+    export: (userId) => NoteArtefact.find({ userId }).lean(),
+    erase: (userId) => NoteArtefact.deleteMany({ userId }),
+  },
+  {
+    name: "StudyProfile",
+    export: (userId) => StudyProfile.find({ userId }).lean(),
+    erase: (userId) => StudyProfile.deleteMany({ userId }),
+  },
+  {
+    name: "GroupMember",
+    export: (userId) => GroupMember.find({ userId }).lean(),
+    erase: (userId) => GroupMember.deleteMany({ userId }),
+  },
+  {
+    name: "GroupPost",
+    export: (userId) => GroupPost.find({ userId }).lean(),
+    erase: (userId) => GroupPost.deleteMany({ userId }),
+  },
+  {
+    name: "GroupReply",
+    export: (userId) => GroupReply.find({ userId }).lean(),
+    erase: (userId) => GroupReply.deleteMany({ userId }),
+  },
+  {
+    name: "ChatSessionMeta",
+    export: (userId) => ChatSessionMeta.find({ userId }).lean(),
+    erase: (userId) => ChatSessionMeta.deleteMany({ userId }),
+  },
+  {
+    name: "Flashcard",
+    export: (userId) => Flashcard.find({ userId }).lean(),
+    erase: (userId) => Flashcard.deleteMany({ userId }),
+  },
+  {
+    name: "Notification",
+    export: (userId) => Notification.find({ userId }).lean(),
+    erase: (userId) => Notification.deleteMany({ userId }),
+  },
+  {
+    name: "Classroom",
+    export: (userId) => Classroom.find({ teacherId: userId }).lean(),
+    erase: (userId) => Classroom.deleteMany({ teacherId: userId }),
+  },
+  {
+    name: "ClassroomMember",
+    export: (userId) => ClassroomMember.find({ studentId: userId }).lean(),
+    erase: (userId) => ClassroomMember.deleteMany({ studentId: userId }),
+  },
+];
+
+export async function exportAllUserData(userId) {
+  const out = {};
+  for (const entry of userDataRegistry) {
+    out[entry.name] = await entry.export(userId);
+  }
+  return out;
+}
+
+export async function eraseAllUserData(userId) {
+  // Erase child collections first, User last
+  for (const entry of [...userDataRegistry].reverse()) {
+    await entry.erase(userId);
+  }
+}

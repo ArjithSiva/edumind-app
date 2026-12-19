@@ -1,0 +1,144 @@
+[
+  {
+    "id": "backend-developer",
+    "title": "Backend Developer",
+    "stream": "engineering",
+    "summary": "Designs APIs, databases, caching, and reliable server-side services.",
+    "skills": [
+      { "skillId": "backend-apis", "weight": 3, "requiredLevel": 3 },
+      { "skillId": "sql-db", "weight": 2.5, "requiredLevel": 3 },
+      { "skillId": "dsa", "weight": 2, "requiredLevel": 2 },
+      { "skillId": "cloud-devops", "weight": 1.5, "requiredLevel": 2 },
+      { "skillId": "python", "weight": 1.5, "requiredLevel": 2 }
+    ]
+  },
+  {
+    "id": "frontend-engineer",
+    "title": "Frontend Engineer",
+    "stream": "engineering",
+    "summary": "Builds accessible, responsive web interfaces and client-side state.",
+    "skills": [
+      { "skillId": "frontend-react", "weight": 3, "requiredLevel": 3 },
+      { "skillId": "dsa", "weight": 1.5, "requiredLevel": 2 },
+      { "skillId": "backend-apis", "weight": 1.5, "requiredLevel": 2 },
+      { "skillId": "communication", "weight": 1, "requiredLevel": 2 }
+    ]
+  },
+  {
+    "id": "fullstack-developer",
+    "title": "Full-Stack Developer",
+    "stream": "engineering",
+    "summary": "Owns end-to-end web features from database schema to React UI.",
+    "skills": [
+      { "skillId": "frontend-react", "weight": 2.5, "requiredLevel": 3 },
+      { "skillId": "backend-apis", "weight": 2.5, "requiredLevel": 3 },
+      { "skillId": "sql-db", "weight": 2, "requiredLevel": 2 },
+      { "skillId": "cloud-devops", "weight": 1.5, "requiredLevel": 2 }
+    ]
+  },
+  {
+    "id": "ml-engineer",
+    "title": "Machine Learning Engineer",
+    "stream": "engineering",
+    "summary": "Builds, evaluates, and deploys statistical and ML models.",
+    "skills": [
+      { "skillId": "ml-stats", "weight": 3, "requiredLevel": 3 },
+      { "skillId": "python", "weight": 2.5, "requiredLevel": 3 },
+      { "skillId": "dsa", "weight": 2, "requiredLevel": 2 },
+      { "skillId": "sql-db", "weight": 1.5, "requiredLevel": 2 }
+    ]
+  },
+  {
+    "id": "iot-embedded-engineer",
+    "title": "IoT & Embedded Systems Engineer",
+    "stream": "engineering",
+    "summary": "Develops firmware, sensor pipelines, and connected hardware.",
+    "skills": [
+      { "skillId": "embedded-iot", "weight": 3, "requiredLevel": 3 },
+      { "skillId": "circuits-vlsi", "weight": 2, "requiredLevel": 2 },
+      { "skillId": "python", "weight": 1.5, "requiredLevel": 2 },
+      { "skillId": "backend-apis", "weight": 1, "requiredLevel": 2 }
+    ]
+  },
+  {
+    "id": "vlsi-design-engineer",
+    "title": "VLSI & Hardware Design Engineer",
+    "stream": "engineering",
+    "summary": "Designs digital logic, RTL, and verification testbenches.",
+    "skills": [
+      { "skillId": "circuits-vlsi", "weight": 3, "requiredLevel": 3 },
+      { "skillId": "embedded-iot", "weight": 2, "requiredLevel": 2 },
+      { "skillId": "physics-math", "weight": 1.5, "requiredLevel": 2 }
+    ]
+  },
+  {
+    "id": "data-analyst",
+    "title": "Data & Business Analyst",
+    "stream": "commerce",
+    "summary": "Turns operational and financial datasets into clear decisions.",
+    "skills": [
+      { "skillId": "business-analytics", "weight": 3, "requiredLevel": 3 },
+      { "skillId": "sql-db", "weight": 2.5, "requiredLevel": 3 },
+      { "skillId": "ml-stats", "weight": 1.5, "requiredLevel": 2 },
+      { "skillId": "communication", "weight": 1.5, "requiredLevel": 2 }
+    ]
+  },
+  {
+    "id": "financial-analyst",
+    "title": "Financial Analyst",
+    "stream": "commerce",
+    "summary": "Evaluates financial statements, valuation models, and risk.",
+    "skills": [
+      { "skillId": "financial-accounting", "weight": 3, "requiredLevel": 3 },
+      { "skillId": "business-analytics", "weight": 2, "requiredLevel": 2 },
+      { "skillId": "quant-aptitude", "weight": 1.5, "requiredLevel": 2 },
+      { "skillId": "communication", "weight": 1.5, "requiredLevel": 2 }
+    ]
+  },
+  {
+    "id": "clinical-practitioner",
+    "title": "Clinical & Healthcare Specialist",
+    "stream": "medicine",
+    "summary": "Applies anatomy, physiology, and pharmacology to patient care.",
+    "skills": [
+      { "skillId": "clinical-anatomy", "weight": 3, "requiredLevel": 3 },
+      { "skillId": "research-writing", "weight": 1.5, "requiredLevel": 2 },
+      { "skillId": "communication", "weight": 2, "requiredLevel": 3 }
+    ]
+  },
+  {
+    "id": "research-scientist",
+    "title": "Quantitative Research Scientist",
+    "stream": "science",
+    "summary": "Models physical and mathematical systems through experiments.",
+    "skills": [
+      { "skillId": "physics-math", "weight": 3, "requiredLevel": 3 },
+      { "skillId": "ml-stats", "weight": 2, "requiredLevel": 2 },
+      { "skillId": "python", "weight": 2, "requiredLevel": 2 },
+      { "skillId": "research-writing", "weight": 1.5, "requiredLevel": 2 }
+    ]
+  },
+  {
+    "id": "policy-research-analyst",
+    "title": "Policy & Humanities Analyst",
+    "stream": "arts",
+    "summary": "Synthesizes primary sources, policy briefs, and qualitative data.",
+    "skills": [
+      { "skillId": "research-writing", "weight": 3, "requiredLevel": 3 },
+      { "skillId": "communication", "weight": 2.5, "requiredLevel": 3 },
+      { "skillId": "business-analytics", "weight": 1, "requiredLevel": 1 }
+    ]
+  },
+  {
+    "id": "competitive-exam-aspirant",
+    "title": "Competitive Exam Track (GATE / CAT / UPSC)",
+    "stream": "competitive",
+    "summary": "Structured mastery of aptitude, core concepts, and timed accuracy.",
+    "skills": [
+      { "skillId": "quant-aptitude", "weight": 3, "requiredLevel": 3 },
+      { "skillId": "research-writing", "weight": 2, "requiredLevel": 2 },
+      { "skillId": "dsa", "weight": 2, "requiredLevel": 2 },
+      { "skillId": "physics-math", "weight": 1.5, "requiredLevel": 2 }
+    ]
+  }
+]
