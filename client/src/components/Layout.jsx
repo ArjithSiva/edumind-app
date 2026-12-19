@@ -143,7 +143,6 @@ export default function Layout() {
       navigatedFromMoreRef.current = true;
       setMoreOpen(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname]);
 
   // Hide the bottom tab bar while the on-screen keyboard is open.
@@ -224,7 +223,6 @@ export default function Layout() {
       window.removeEventListener("popstate", onPop);
       for (const el of bgEls) el.inert = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moreOpen, closeMore]);
 
   const isStandalone =

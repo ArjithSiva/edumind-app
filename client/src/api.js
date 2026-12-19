@@ -6,9 +6,15 @@ import { clearRuntimeCaches } from "./lib/pwaCache";
  * In local dev, Vite proxies /api to localhost:5000.
  * Optional VITE_API_URL override is supported for local or custom setups.
  */
-const baseURL = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+export const apiBaseUrl = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 
-export const api = axios.create({ baseURL, timeout: 45000, withCredentials: true });
+/** Build a full API URL respecting VITE_API_URL when set (else relative). */
+export function apiUrl(path) {
+  const clean = path.startsWith("/") ? path : `/${path}`;
+  return `${apiBaseUrl}${clean}`;
+}
+
+export const api = axios.create({ baseURL: apiBaseUrl, timeout: 45000, withCredentials: true });
 
 api.interceptors.request.use((config) => {
   if (!config.headers["X-AI-Model"]) {

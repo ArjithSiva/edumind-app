@@ -4,6 +4,7 @@ import {
   MAX_AUDIO_BYTES,
   MAX_RECORDING_SECONDS,
 } from "@edumind/shared/voice";
+import { apiUrl } from "../api";
 
 /**
  * Push-to-talk / tap-to-talk + optional silence detection for hands-free mode (Phase 7V.1, 7V.7).
@@ -129,7 +130,7 @@ export function useVoiceInput({ onTranscript, silenceStop = false, lang = "en" }
 
         setTranscribing(true);
         try {
-          const resp = await fetch(`/api/voice/transcribe?lang=${encodeURIComponent(lang)}`, {
+          const resp = await fetch(apiUrl(`/api/voice/transcribe?lang=${encodeURIComponent(lang)}`), {
             method: "POST",
             credentials: "include",
             headers: { "Content-Type": chosenMime.split(";")[0] },

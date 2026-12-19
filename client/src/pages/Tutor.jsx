@@ -4,7 +4,7 @@ import {
   Send, Square, RotateCcw, Copy, Check, Lightbulb, Plus, Trash2, MessageSquare,
   Mic, MicOff, Volume2, VolumeX, Headphones,
 } from "lucide-react";
-import { api, errMsg } from "../api";
+import { api, apiUrl, errMsg } from "../api";
 import { useAuth } from "../context/AuthContext";
 import { useModels } from "../context/ModelsContext";
 import { useOnlineStatus } from "../hooks/useOnlineStatus";
@@ -158,7 +158,6 @@ export default function Tutor() {
     const controller = new AbortController();
     abortRef.current = controller;
 
-    const baseURL = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
     const sel = getSelection("tutor");
     let tz = "UTC";
     try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch { /* ignore */ }
@@ -171,7 +170,7 @@ export default function Tutor() {
     };
 
     try {
-      const res = await fetch(`${baseURL}/api/tutor/ask/stream`, {
+      const res = await fetch(apiUrl("/api/tutor/ask/stream"), {
         method: "POST",
         credentials: "include",
         headers,
