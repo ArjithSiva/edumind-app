@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import {
@@ -97,6 +97,13 @@ export default function Layout() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
+  const moreTriggerRef = useRef(null);
+  const moreSheetRef = useRef(null);
+  const moreCloseBtnRef = useRef(null);
+  const pushedMoreHistoryRef = useRef(false);
+  const navigatedFromMoreRef = useRef(false);
+  const wasMoreOpenRef = useRef(false);
+  const bgRefs = { sidebar: useRef(null), main: useRef(null), tabBar: useRef(null) };
 
   // Global Ctrl/Cmd + K shortcut for Command Palette (7.9)
   useEffect(() => {
@@ -131,7 +138,12 @@ export default function Layout() {
   // Close the drawer and More sheet whenever the route changes.
   useEffect(() => {
     setOpen(false);
-    setMoreOpen(false);
+    if (moreOpen) {
+      pushedMoreHistoryRef.current = false;
+      navigatedFromMoreRef.current = true;
+      setMoreOpen(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname]);
 
   // Hide the bottom tab bar while the on-screen keyboard is open.
@@ -143,30 +155,77 @@ export default function Layout() {
     return () => vv.removeEventListener("resize", onResize);
   }, []);
 
-  // Close More sheet on Escape or browser/Android back gesture (8A.11).
+  const closeMore = useCallback(() => {
+    setMoreOpen(false);
+    if (pushedMoreHistoryRef.current && window.history.state?.moreSheet) {
+      pushedMoreHistoryRef.current = false;
+      window.history.back();
+    }
+  }, []);
+
+  const openMore = useCallback(() => {
+    navigatedFromMoreRef.current = false;
+    if (!pushedMoreHistoryRef.current) {
+      window.history.pushState({ moreSheet: true }, "");
+      pushedMoreHistoryRef.current = true;
+    }
+    setMoreOpen(true);
+  }, []);
+
+  // Close More sheet on Escape or browser/Android back gesture (8A.11),
+  // trap focus inside the sheet, mark background inert, and restore focus.
   useEffect(() => {
-    if (!moreOpen) return;
+    const bgEls = [bgRefs.sidebar.current, bgRefs.main.current, bgRefs.tabBar.current].filter(Boolean);
+    if (!moreOpen) {
+      for (const el of bgEls) el.inert = false;
+      if (wasMoreOpenRef.current && !navigatedFromMoreRef.current) {
+        moreTriggerRef.current?.focus();
+      }
+      wasMoreOpenRef.current = false;
+      navigatedFromMoreRef.current = false;
+      return;
+    }
+
+    wasMoreOpenRef.current = true;
+    for (const el of bgEls) el.inert = true;
+    const raf = requestAnimationFrame(() => moreCloseBtnRef.current?.focus());
+
     const onKey = (e) => {
-      if (e.key === "Escape") setMoreOpen(false);
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeMore();
+        return;
+      }
+      if (e.key === "Tab" && moreSheetRef.current) {
+        const focusables = moreSheetRef.current.querySelectorAll(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
-    const onPop = () => setMoreOpen(false);
+    const onPop = () => {
+      pushedMoreHistoryRef.current = false;
+      setMoreOpen(false);
+    };
     window.addEventListener("keydown", onKey);
     window.addEventListener("popstate", onPop);
     return () => {
+      cancelAnimationFrame(raf);
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("popstate", onPop);
+      for (const el of bgEls) el.inert = false;
     };
-  }, [moreOpen]);
-
-  const openMore = () => {
-    window.history.pushState({ moreSheet: true }, "");
-    setMoreOpen(true);
-  };
-
-  const closeMore = () => {
-    setMoreOpen(false);
-    if (window.history.state?.moreSheet) window.history.back();
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moreOpen, closeMore]);
 
   const isStandalone =
     typeof window !== "undefined" &&
@@ -198,7 +257,7 @@ export default function Layout() {
         )}
       </AnimatePresence>
 
-      <aside id="app-sidebar" className={`sidebar ${open ? "open" : ""}`}>
+      <aside ref={bgRefs.sidebar} id="app-sidebar" className={`sidebar ${open ? "open" : ""}`}>
         <div className="brand">
           <span className="mark">
             <BookOpen size={16} />
@@ -247,7 +306,7 @@ export default function Layout() {
         </div>
       </aside>
 
-      <div className="main">
+      <div ref={bgRefs.main} className="main">
         <PwaPrompts />
         <header className="topbar">
           {isStandalone && location.pathname !== "/" ? (
@@ -321,7 +380,7 @@ export default function Layout() {
       <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} />
 
       {!keyboardOpen && (
-        <nav className="tab-bar" aria-label="Primary navigation">
+        <nav ref={bgRefs.tabBar} className="tab-bar" aria-label="Primary navigation">
           {NAV.map((item) => {
             const Icon = item.icon;
             return (
@@ -348,10 +407,12 @@ export default function Layout() {
             );
           })}
           <button
+            ref={moreTriggerRef}
             type="button"
             className={`tab-item ${isMoreActive || moreOpen ? "active" : ""}`}
             onClick={moreOpen ? closeMore : openMore}
             aria-expanded={moreOpen}
+            aria-controls="more-sheet-dialog"
           >
             {isMoreActive && !moreOpen && (
               <motion.span
@@ -377,6 +438,8 @@ export default function Layout() {
               onClick={closeMore}
             />
             <motion.div
+              ref={moreSheetRef}
+              id="more-sheet-dialog"
               className="more-sheet"
               role="dialog"
               aria-modal="true"
@@ -388,7 +451,7 @@ export default function Layout() {
             >
               <div className="more-sheet-head">
                 <b>More</b>
-                <button type="button" className="icon-btn" onClick={closeMore} aria-label="Close">
+                <button ref={moreCloseBtnRef} type="button" className="icon-btn" onClick={closeMore} aria-label="Close">
                   <X size={16} />
                 </button>
               </div>
@@ -400,7 +463,11 @@ export default function Layout() {
                     <NavLink
                       key={item.to}
                       to={item.to}
-                      onClick={() => setMoreOpen(false)}
+                      onClick={() => {
+                        pushedMoreHistoryRef.current = false;
+                        navigatedFromMoreRef.current = true;
+                        setMoreOpen(false);
+                      }}
                       className={({ isActive }) => `more-link ${isActive ? "active" : ""}`}
                     >
                       <Icon size={17} />
