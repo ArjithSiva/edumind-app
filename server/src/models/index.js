@@ -710,6 +710,18 @@ export const GroupMember = model("GroupMember", groupMemberSchema);
 export const GroupPost = model("GroupPost", groupPostSchema);
 export const GroupReply = model("GroupReply", groupReplySchema);
 
+/* ----------------------------------------------------------- FeatureFlag */
+const featureFlagSchema = new Schema(
+  {
+    name: { type: String, required: true, unique: true, trim: true },
+    enabled: { type: Boolean, required: true },
+    updatedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+  },
+  { timestamps: true }
+);
+
+export const FeatureFlag = model("FeatureFlag", featureFlagSchema);
+
 /* ------------------------------------------------------- RateLimitBucket */
 const rateLimitBucketSchema = new Schema({
   key: { type: String, required: true, unique: true },

@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { protect } from "../middleware/auth.js";
 import { AiCallLog, AiQuota, Job, User, Quiz, Attempt, Flashcard, NoteSource } from "../models/index.js";
-import { getAllFlags, setFlagOverride } from "../config/flags.js";
+import { getAllFlagsAsync, setFlagOverrideAsync } from "../config/flags.js";
 import { activeProvider, activeModel, aiConfigured } from "../services/ai.js";
 
 const router = Router();
@@ -62,21 +62,25 @@ router.get("/", async (_req, res, next) => {
       jobs: Object.fromEntries(jobCounts.map((j) => [j._id, j.count])),
       collections: { users, quizzes, attempts, flashcards, notes },
       quotaLast7Days: quotaAgg,
-      flags: getAllFlags(),
+      flags: await getAllFlagsAsync(),
     });
   } catch (err) {
     next(err);
   }
 });
 
-router.patch("/flags", (req, res) => {
-  const { name, enabled } = req.body || {};
-  if (!name || typeof enabled !== "boolean") {
-    return res.status(400).json({ message: "Provide { name, enabled }" });
+router.patch("/flags", async (req, res, next) => {
+  try {
+    const { name, enabled } = req.body || {};
+    if (!name || typeof enabled !== "boolean") {
+      return res.status(400).json({ message: "Provide { name, enabled }" });
+    }
+    const ok = await setFlagOverrideAsync(name, enabled, { updatedBy: req.user?._id || null });
+    if (!ok) return res.status(404).json({ message: "Unknown flag" });
+    res.json({ flags: await getAllFlagsAsync({ force: true }) });
+  } catch (err) {
+    next(err);
   }
-  const ok = setFlagOverride(name, enabled);
-  if (!ok) return res.status(404).json({ message: "Unknown flag" });
-  res.json({ flags: getAllFlags() });
 });
 
 export default router;
