@@ -98,7 +98,7 @@ router.get("/sessions/:id", asyncHandler(async (req, res) => {
  *  subject/topic are an optional explicit scope from the filter above the
  *  input box — session-default but overridable per message (see Tutor.jsx). */
 router.post("/ask", aiRateLimiter, aiDailyQuota, validateBody(askTutorSchema), asyncHandler(async (req, res) => {
-  const { question, subject, topic } = req.body;
+  const { question, subject, topic, topicId: explicitTopicId } = req.body;
 
   const sessionId = req.body.sessionId || randomUUID();
   await ChatMessage.create({ user: req.user._id, sessionId, role: "user", content: question });
@@ -152,7 +152,7 @@ router.post("/ask", aiRateLimiter, aiDailyQuota, validateBody(askTutorSchema), a
     await recordActivity(req.user, {
       type: "tutor_ask",
       subjectId: subject || "general",
-      topicId: explicitTopic || topicKeyword || undefined,
+      topicId: explicitTopicId || explicitTopic || topicKeyword || undefined,
       timezone: req.get("x-timezone"),
       idemKey: `tutor_ask:${msg._id}`,
     });
@@ -170,7 +170,7 @@ router.post("/ask", aiRateLimiter, aiDailyQuota, validateBody(askTutorSchema), a
 
 /** POST /api/tutor/ask/stream — SSE streaming tutor response (Phase 3.8) */
 router.post("/ask/stream", aiRateLimiter, aiDailyQuota, validateBody(askTutorSchema), asyncHandler(async (req, res) => {
-  const { question, subject, topic } = req.body;
+  const { question, subject, topic, topicId: explicitTopicId } = req.body;
   const sessionId = req.body.sessionId || randomUUID();
   const trimmed = question.trim();
 
@@ -262,7 +262,7 @@ router.post("/ask/stream", aiRateLimiter, aiDailyQuota, validateBody(askTutorSch
       await recordActivity(req.user, {
         type: "tutor_ask",
         subjectId: subject || "general",
-        topicId: explicitTopic || topicKeyword || undefined,
+        topicId: explicitTopicId || explicitTopic || topicKeyword || undefined,
         timezone: req.get("x-timezone"),
         idemKey: `tutor_ask:${msg._id}`,
       });

@@ -27,6 +27,9 @@ export function ThemedSelect({
   placeholder = "Select…",
   disabled = false,
   className = "",
+  placement = "down",
+  ariaLabel,
+  compact = false,
 }) {
   const [open, setOpen] = useState(false);
   const [activeIdx, setActiveIdx] = useState(-1);
@@ -83,12 +86,13 @@ export function ThemedSelect({
   }
 
   return (
-    <div ref={wrapRef} className={`themed-select ${open ? "is-open" : ""} ${className}`}>
+    <div ref={wrapRef} className={`themed-select ${open ? "is-open" : ""} ${compact ? "is-compact" : ""} ${className}`}>
       <button
         id={id}
         type="button"
         className="themed-select-trigger"
         disabled={disabled}
+        aria-label={ariaLabel}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
@@ -108,44 +112,48 @@ export function ThemedSelect({
 
       <AnimatePresence>
         {open && (
-          <motion.ul
-            id={listId}
-            role="listbox"
-            className="themed-dropdown-menu"
-            style={{ transformOrigin: "top center" }}
-            {...menuMotion}
-          >
-            {options.length === 0 ? (
-              <li className="themed-dropdown-empty">No options available</li>
-            ) : (
-              options.map((opt, idx) => {
-                const isSel = String(opt.value) === String(value);
-                const isActive = idx === activeIdx;
-                return (
-                  <motion.li
-                    key={String(opt.value)}
-                    role="option"
-                    aria-selected={isSel}
-                    whileTap={{ scale: 0.985 }}
-                    className={`themed-dropdown-option ${isSel ? "selected" : ""} ${isActive ? "active" : ""}`}
-                    onMouseEnter={() => setActiveIdx(idx)}
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      onChange(opt.value);
-                      setOpen(false);
-                    }}
-                  >
-                    <span className="opt-label">{opt.label}</span>
-                    {isSel && (
-                      <motion.span {...checkMotion} className="opt-check-wrap">
-                        <Check size={14} className="opt-check" />
-                      </motion.span>
-                    )}
-                  </motion.li>
-                );
-              })
-            )}
-          </motion.ul>
+          <>
+            <div className="themed-dropdown-scrim" onMouseDown={() => setOpen(false)} />
+            <motion.ul
+              id={listId}
+              role="listbox"
+              aria-label={ariaLabel || placeholder}
+              className={`themed-dropdown-menu ${placement === "up" ? "is-up" : ""}`}
+              style={{ transformOrigin: placement === "up" ? "bottom center" : "top center" }}
+              {...menuMotion}
+            >
+              {options.length === 0 ? (
+                <li className="themed-dropdown-empty">No options available</li>
+              ) : (
+                options.map((opt, idx) => {
+                  const isSel = String(opt.value) === String(value);
+                  const isActive = idx === activeIdx;
+                  return (
+                    <motion.li
+                      key={String(opt.value)}
+                      role="option"
+                      aria-selected={isSel}
+                      whileTap={{ scale: 0.985 }}
+                      className={`themed-dropdown-option ${isSel ? "selected" : ""} ${isActive ? "active" : ""}`}
+                      onMouseEnter={() => setActiveIdx(idx)}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        onChange(opt.value);
+                        setOpen(false);
+                      }}
+                    >
+                      <span className="opt-label">{opt.label}</span>
+                      {isSel && (
+                        <motion.span {...checkMotion} className="opt-check-wrap">
+                          <Check size={14} className="opt-check" />
+                        </motion.span>
+                      )}
+                    </motion.li>
+                  );
+                })
+              )}
+            </motion.ul>
+          </>
         )}
       </AnimatePresence>
     </div>
@@ -527,6 +535,310 @@ export function SearchableSubjectPicker({
                 </motion.li>
               )}
           </motion.ul>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/**
+ * Grouped, searchable Topic Recommender combobox for the AI Tutor scope bar.
+ * Shows: (1) Recommended for you (real weak/needs-review topics),
+ *        (2) Catalog topics for the selected subject,
+ *        (3) Custom free-text topic option ("Use '<query>'").
+ */
+export function TopicRecommenderCombobox({
+  id,
+  value = "",
+  onSelectTopic,
+  recommended = [],
+  catalogTopics = [],
+  loading = false,
+  error = "",
+  placeholder = "Topic (optional) — e.g. Recursion",
+  placement = "up",
+  ariaLabel = "Scope to topic",
+  subjectLabel = "",
+}) {
+  const [open, setOpen] = useState(false);
+  const [activeIdx, setActiveIdx] = useState(-1);
+  const wrapRef = useRef(null);
+  const inputRef = useRef(null);
+  const listId = useId();
+
+  const q = value.trim().toLowerCase();
+
+  const filteredRec = useMemo(() => {
+    return recommended.filter(
+      (t) => !q || `${t.label} ${t.hint || ""}`.toLowerCase().includes(q)
+    );
+  }, [recommended, q]);
+
+  const filteredCatalog = useMemo(() => {
+    const recLabels = new Set(filteredRec.map((r) => r.label.toLowerCase()));
+    return catalogTopics.filter((t) => {
+      if (recLabels.has(t.label.toLowerCase())) return false;
+      return !q || `${t.label} ${t.hint || ""}`.toLowerCase().includes(q);
+    });
+  }, [catalogTopics, filteredRec, q]);
+
+  const exactMatch =
+    q.length > 0 &&
+    [...filteredRec, ...filteredCatalog].some((t) => t.label.toLowerCase() === q);
+
+  const showCustom = q.length > 0 && !exactMatch;
+
+  const flatItems = useMemo(() => {
+    const list = [];
+    filteredRec.forEach((item) => list.push({ group: "rec", ...item }));
+    filteredCatalog.forEach((item) => list.push({ group: "cat", ...item }));
+    if (showCustom) {
+      const slug = value
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+      list.push({
+        group: "custom",
+        id: slug ? `custom:${slug}` : "custom:topic",
+        label: value.trim(),
+        isCustom: true,
+      });
+    }
+    return list;
+  }, [filteredRec, filteredCatalog, showCustom, value]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDocClick = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onDocClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDocClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  function commit(item) {
+    if (!item) return;
+    onSelectTopic?.({ topic: item.label, topicId: item.id || "" });
+    setOpen(false);
+  }
+
+  function handleKeyDown(e) {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (!open) {
+        setOpen(true);
+        setActiveIdx(0);
+      } else {
+        setActiveIdx((i) => Math.min(Math.max(flatItems.length - 1, 0), i + 1));
+      }
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActiveIdx((i) => Math.max(0, i - 1));
+    } else if (e.key === "Enter" && open) {
+      e.preventDefault();
+      if (activeIdx >= 0 && flatItems[activeIdx]) {
+        commit(flatItems[activeIdx]);
+      } else if (value.trim()) {
+        const slug = value
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "");
+        onSelectTopic?.({ topic: value.trim(), topicId: slug ? `custom:${slug}` : "" });
+        setOpen(false);
+      }
+    } else if (e.key === "Tab") {
+      setOpen(false);
+    }
+  }
+
+  let runningIdx = 0;
+
+  return (
+    <div ref={wrapRef} className={`themed-select is-compact ${open ? "is-open" : ""}`} style={{ flex: 1, minWidth: 150 }}>
+      <div className="combo-input-wrap">
+        <Search size={13} className="combo-leading-icon" aria-hidden="true" />
+        <input
+          ref={inputRef}
+          id={id}
+          type="text"
+          role="combobox"
+          autoComplete="off"
+          aria-label={ariaLabel}
+          aria-expanded={open}
+          aria-controls={open ? listId : undefined}
+          aria-autocomplete="list"
+          maxLength={120}
+          placeholder={placeholder}
+          value={value}
+          onFocus={() => {
+            setOpen(true);
+            setActiveIdx(-1);
+          }}
+          onClick={() => {
+            if (!open) setOpen(true);
+          }}
+          onChange={(e) => {
+            const v = e.target.value;
+            onSelectTopic?.({ topic: v, topicId: "" });
+            if (!open) setOpen(true);
+            setActiveIdx(-1);
+          }}
+          onKeyDown={handleKeyDown}
+        />
+        {value ? (
+          <button
+            type="button"
+            className="combo-clear-btn"
+            aria-label="Clear topic"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              onSelectTopic?.({ topic: "", topicId: "" });
+              inputRef.current?.focus();
+            }}
+          >
+            <X size={13} />
+          </button>
+        ) : (
+          <ChevronDown size={14} className={`combo-trailing-icon ${open ? "rot" : ""}`} aria-hidden="true" />
+        )}
+      </div>
+
+      <AnimatePresence>
+        {open && (
+          <>
+            <div className="themed-dropdown-scrim" onMouseDown={() => setOpen(false)} />
+            <motion.ul
+              id={listId}
+              role="listbox"
+              aria-label="Topic recommendations"
+              className={`themed-dropdown-menu topic-recommender-menu ${placement === "up" ? "is-up" : ""}`}
+              style={{ transformOrigin: placement === "up" ? "bottom center" : "top center" }}
+              {...menuMotion}
+            >
+              {loading && (
+                <li className="themed-dropdown-empty">Loading topic recommendations…</li>
+              )}
+
+              {error && (
+                <li className="themed-dropdown-note" role="status">
+                  {error} You can still type any custom topic.
+                </li>
+              )}
+
+              {!loading && filteredRec.length > 0 && (
+                <>
+                  <li className="themed-dropdown-group-label" role="presentation">
+                    Recommended for you
+                  </li>
+                  {filteredRec.map((item) => {
+                    const idx = runningIdx++;
+                    const isSel = value.trim().toLowerCase() === item.label.toLowerCase();
+                    return (
+                      <li
+                        key={`rec-${item.id || item.label}`}
+                        role="option"
+                        aria-selected={isSel}
+                        className={`themed-dropdown-option ${isSel ? "selected" : ""} ${idx === activeIdx ? "active" : ""}`}
+                        onMouseEnter={() => setActiveIdx(idx)}
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          commit(item);
+                        }}
+                      >
+                        <span className="opt-label">
+                          {item.label}
+                          {item.hint && <small className="opt-hint">{item.hint}</small>}
+                        </span>
+                        {typeof item.scorePct === "number" && (
+                          <span className={`tag ${item.scorePct < 60 ? "red" : "amber"}`} style={{ flex: "none" }}>
+                            {item.scorePct}%
+                          </span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </>
+              )}
+
+              {!loading && filteredRec.length === 0 && recommended.length === 0 && !q && (
+                <li className="themed-dropdown-note" role="status">
+                  Take a quiz to unlock personalized weak-topic recommendations.
+                </li>
+              )}
+
+              {!loading && filteredCatalog.length > 0 && (
+                <>
+                  <li className="themed-dropdown-group-label" role="presentation">
+                    {subjectLabel ? `${subjectLabel} topics` : "Catalog topics"}
+                  </li>
+                  {filteredCatalog.map((item) => {
+                    const idx = runningIdx++;
+                    const isSel = value.trim().toLowerCase() === item.label.toLowerCase();
+                    return (
+                      <li
+                        key={`cat-${item.id || item.label}`}
+                        role="option"
+                        aria-selected={isSel}
+                        className={`themed-dropdown-option ${isSel ? "selected" : ""} ${idx === activeIdx ? "active" : ""}`}
+                        onMouseEnter={() => setActiveIdx(idx)}
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          commit(item);
+                        }}
+                      >
+                        <span className="opt-label">
+                          {item.label}
+                          {item.hint && <small className="opt-hint">{item.hint}</small>}
+                        </span>
+                        {isSel && <Check size={14} className="opt-check" />}
+                      </li>
+                    );
+                  })}
+                </>
+              )}
+
+              {showCustom && (() => {
+                const idx = runningIdx++;
+                const slug = value
+                  .trim()
+                  .toLowerCase()
+                  .replace(/[^a-z0-9]+/g, "-")
+                  .replace(/^-|-$/g, "");
+                const customItem = {
+                  id: slug ? `custom:${slug}` : "custom:topic",
+                  label: value.trim(),
+                };
+                return (
+                  <li
+                    role="option"
+                    aria-selected={false}
+                    className={`themed-dropdown-option is-create ${idx === activeIdx ? "active" : ""}`}
+                    onMouseEnter={() => setActiveIdx(idx)}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      commit(customItem);
+                    }}
+                  >
+                    <span className="opt-label">Use &ldquo;{value.trim()}&rdquo;</span>
+                    <Plus size={14} className="opt-check" />
+                  </li>
+                );
+              })()}
+
+              {!loading && flatItems.length === 0 && (
+                <li className="themed-dropdown-empty">Type any topic to scope the tutor.</li>
+              )}
+            </motion.ul>
+          </>
         )}
       </AnimatePresence>
     </div>

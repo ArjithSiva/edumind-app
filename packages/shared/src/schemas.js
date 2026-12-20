@@ -69,6 +69,7 @@ export const askTutorSchema = z.object({
   sessionId: z.string().trim().max(100).optional(),
   subject: z.string().trim().max(100).optional(),
   topic: z.string().trim().max(120).optional(),
+  topicId: z.string().trim().max(120).optional(),
 });
 
 export const QUIZ_QUESTION_TYPES = ["mcq", "true-false", "numerical", "assertion-reason"];

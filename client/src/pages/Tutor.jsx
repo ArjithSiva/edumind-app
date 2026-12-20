@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Send, Square, RotateCcw, Copy, Check, Lightbulb, Plus, Trash2, MessageSquare,
@@ -8,9 +8,11 @@ import { api, apiUrl, errMsg } from "../api";
 import { useAuth } from "../context/AuthContext";
 import { useModels } from "../context/ModelsContext";
 import { useOnlineStatus } from "../hooks/useOnlineStatus";
+import { useCatalog } from "../hooks/useCatalog";
 import { useVoiceInput } from "../hooks/useVoiceInput";
 import { useSpeech } from "../hooks/useSpeech";
 import { ModelPicker } from "../components/ModelPicker";
+import { ThemedSelect, TopicRecommenderCombobox } from "../components/SearchableSelect";
 import { Page, Card, Banner, Markdown, Typing, Empty, timeAgo, ResourceList } from "../components/ui";
 
 const STARTERS = [
@@ -32,6 +34,11 @@ export default function Tutor() {
   const [error, setError] = useState("");
   const [filterSubject, setFilterSubject] = useState("");
   const [filterTopic, setFilterTopic] = useState("");
+  const [filterTopicId, setFilterTopicId] = useState("");
+  const [engineSummary, setEngineSummary] = useState(null);
+  const [engineLoading, setEngineLoading] = useState(false);
+  const [engineError, setEngineError] = useState("");
+  const { catalog, loading: catalogLoading, error: catalogError } = useCatalog();
   const [copiedIdx, setCopiedIdx] = useState(-1);
   const [handsFree, setHandsFree] = useState(false);
 
@@ -72,7 +79,84 @@ export default function Tutor() {
   const loadSessions = () =>
     api.get("/api/tutor/sessions").then(({ data }) => setSessions(data.sessions)).catch(() => {});
 
-  useEffect(() => { loadSessions(); }, []);
+  useEffect(() => {
+    loadSessions();
+    setEngineLoading(true);
+    setEngineError("");
+    api
+      .get("/api/engine/summary")
+      .then(({ data }) => setEngineSummary(data))
+      .catch(() => setEngineError("Couldn't load weak-topic suggestions right now."))
+      .finally(() => setEngineLoading(false));
+  }, []);
+
+  const subjectOptions = useMemo(() => {
+    const base = [{ value: "", label: "Any subject" }];
+    for (const s of user?.subjects || []) {
+      base.push({ value: s, label: s });
+    }
+    return base;
+  }, [user?.subjects]);
+
+  const catalogTopicsForSubject = useMemo(() => {
+    const streams = catalog?.streams || [];
+    const subLower = filterSubject.trim().toLowerCase();
+    const out = [];
+    const seen = new Set();
+    for (const st of streams) {
+      for (const prog of st.programmes || []) {
+        for (const subj of prog.subjects || []) {
+          const match = !subLower
+            ? (user?.subjects || []).some((us) => us.toLowerCase() === subj.name.toLowerCase() || us.toLowerCase() === subj.id.toLowerCase())
+            : subj.name.toLowerCase() === subLower || subj.id.toLowerCase() === subLower;
+          if (!match) continue;
+          for (const t of subj.topics || []) {
+            if (seen.has(t.id)) continue;
+            seen.add(t.id);
+            out.push({ id: t.id, label: t.name, hint: subj.name });
+          }
+        }
+      }
+    }
+    return out;
+  }, [catalog, filterSubject, user?.subjects]);
+
+  const recommendedTopics = useMemo(() => {
+    const weak = engineSummary?.weakTopics || [];
+    const subLower = filterSubject.trim().toLowerCase();
+    const catalogLabelById = new Map();
+    for (const st of catalog?.streams || []) {
+      for (const prog of st.programmes || []) {
+        for (const subj of prog.subjects || []) {
+          for (const t of subj.topics || []) {
+            catalogLabelById.set(String(t.id).toLowerCase(), t.name);
+          }
+        }
+      }
+    }
+    return weak
+      .filter((t) => {
+        if (!subLower) return true;
+        return (
+          String(t.subjectId || "").toLowerCase() === subLower ||
+          String(t.subjectId || "").toLowerCase().includes(subLower.split(" ")[0])
+        );
+      })
+      .slice(0, 6)
+      .map((t) => {
+        const mapped = catalogLabelById.get(String(t.topicId || "").toLowerCase());
+        const pretty = mapped || String(t.topicId || "")
+          .replace(/^custom:/, "")
+          .replace(/[-_]+/g, " ")
+          .replace(/\b\w/g, (c) => c.toUpperCase());
+        return {
+          id: t.topicId,
+          label: pretty || t.topicId,
+          hint: `${t.attempts || 0} attempt${t.attempts === 1 ? "" : "s"} · needs review`,
+          scorePct: typeof t.smoothedPct === "number" ? t.smoothedPct : undefined,
+        };
+      });
+  }, [engineSummary, filterSubject, catalog]);
 
   useEffect(() => {
     if (user?.subjects?.length) setFilterSubject((s) => s || user.subjects[0]);
@@ -179,6 +263,7 @@ export default function Tutor() {
           sessionId: sessionId || undefined,
           subject: filterSubject || undefined,
           topic: filterTopic.trim() || undefined,
+          topicId: filterTopicId || undefined,
         }),
         signal: controller.signal,
       });
@@ -464,14 +549,34 @@ export default function Tutor() {
 
           <div className="row wrap" style={{ gap: 8, paddingTop: 10, marginTop: 4, alignItems: "center" }}>
             <ModelPicker feature="tutor" />
-            <select value={filterSubject} onChange={(e) => setFilterSubject(e.target.value)}
-              className="input" style={{ maxWidth: 150, fontSize: 12.5 }} aria-label="Scope to subject">
-              <option value="">Any subject</option>
-              {(user?.subjects || []).map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
-            <input value={filterTopic} onChange={(e) => setFilterTopic(e.target.value)}
-              className="input" placeholder="Topic (optional) — e.g. Recursion"
-              style={{ flex: 1, minWidth: 140, fontSize: 12.5 }} aria-label="Scope to topic" />
+            <div style={{ minWidth: 145, maxWidth: 185, flex: "0 1 165px" }}>
+              <ThemedSelect
+                ariaLabel="Scope to subject"
+                value={filterSubject}
+                onChange={(val) => {
+                  setFilterSubject(val);
+                  setFilterTopicId("");
+                }}
+                options={subjectOptions}
+                placeholder="Any subject"
+                placement="up"
+                compact
+              />
+            </div>
+            <TopicRecommenderCombobox
+              id="tutor-topic-combobox"
+              value={filterTopic}
+              onSelectTopic={({ topic, topicId }) => {
+                setFilterTopic(topic);
+                setFilterTopicId(topicId || "");
+              }}
+              recommended={recommendedTopics}
+              catalogTopics={catalogTopicsForSubject}
+              loading={engineLoading || catalogLoading}
+              error={engineError || catalogError}
+              subjectLabel={filterSubject}
+              placement="up"
+            />
             <button
               type="button"
               className={`btn sm ${handsFree ? "primary" : "ghost"}`}
@@ -488,18 +593,21 @@ export default function Tutor() {
               <Headphones size={13} /> {handsFree ? "Hands-free ON" : "Hands-free"}
             </button>
             {speech.supported && (
-              <select
-                aria-label="Speech speed"
-                className="input"
-                style={{ width: 82, fontSize: 12 }}
-                value={speech.rate}
-                onChange={(e) => speech.setRate(e.target.value)}
-              >
-                <option value="0.75">0.75×</option>
-                <option value="1">1.0×</option>
-                <option value="1.25">1.25×</option>
-                <option value="1.5">1.5×</option>
-              </select>
+              <div style={{ width: 88, flex: "none" }}>
+                <ThemedSelect
+                  ariaLabel="Speech speed"
+                  value={String(speech.rate)}
+                  onChange={(val) => speech.setRate(val)}
+                  options={[
+                    { value: "0.75", label: "0.75×" },
+                    { value: "1", label: "1.0×" },
+                    { value: "1.25", label: "1.25×" },
+                    { value: "1.5", label: "1.5×" },
+                  ]}
+                  placement="up"
+                  compact
+                />
+              </div>
             )}
           </div>
 
