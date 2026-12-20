@@ -19,6 +19,8 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [resetMsg, setResetMsg] = useState("");
+  const [resetBusy, setResetBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [demoBusy, setDemoBusy] = useState(false);
 
@@ -100,6 +102,7 @@ export default function Login() {
           <p>Sign in to pick up where you left off.</p>
 
           {error && <Banner kind="error">{error}</Banner>}
+          {resetMsg && <Banner kind="success">{resetMsg}</Banner>}
 
           <div className="field">
             <label htmlFor="email">Email</label>
@@ -109,7 +112,30 @@ export default function Login() {
           </div>
 
           <div className="field">
-            <label htmlFor="password">Password</label>
+            <div className="row" style={{ justifyContent: "space-between", marginBottom: 6 }}>
+              <label htmlFor="password" style={{ margin: 0 }}>Password</label>
+              <button
+                type="button"
+                className="link-btn"
+                disabled={resetBusy}
+                onClick={async () => {
+                  setError("");
+                  setResetMsg("");
+                  if (!email.trim()) return setError("Enter your email above first, then click Forgot password.");
+                  setResetBusy(true);
+                  try {
+                    const { data } = await api.post("/api/auth/forgot-password", { email: email.trim() });
+                    setResetMsg(data.message || "If an account exists, we sent a password reset link.");
+                  } catch (err) {
+                    setError(errMsg(err, "Could not request password reset."));
+                  } finally {
+                    setResetBusy(false);
+                  }
+                }}
+              >
+                {resetBusy ? "Sending…" : "Forgot password?"}
+              </button>
+            </div>
             <input id="password" name="password" type="password" value={password} autoComplete="current-password"
               enterKeyHint="done"
               onChange={(e) => setPassword(e.target.value)} required />

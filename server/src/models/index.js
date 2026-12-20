@@ -21,7 +21,16 @@ const userSchema = new Schema(
     username: { type: String, trim: true, lowercase: true, unique: true, sparse: true },
     inviteCode: { type: String, trim: true, uppercase: true, unique: true, sparse: true },
     avatarColor: { type: String, default: "#2f5bea" },
+    avatarUrl: { type: String, default: "" },
+    avatarPublicId: { type: String, default: "" },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    emailVerifiedAt: { type: Date, default: null },
+    emailPrefs: {
+      weeklyReport: { type: Boolean, default: true },
+      classroomInvites: { type: Boolean, default: true },
+      nudges: { type: Boolean, default: false },
+      securityAlerts: { type: Boolean, default: true },
+    },
     password: { type: String, required: true, minlength: 8, select: false },
     tokenVersion: { type: Number, default: 0 },
     role: { type: String, enum: ["student", "teacher"], default: "student" },
@@ -35,6 +44,8 @@ const userSchema = new Schema(
     shareCard: {
       enabled: { type: Boolean, default: false },
       slug: { type: String, unique: true, sparse: true },
+      snapshotUrl: { type: String, default: "" },
+      snapshotPublicId: { type: String, default: "" },
     },
     institution: { type: String, default: "" },
     stream: { type: String, default: "engineering" },
@@ -708,6 +719,39 @@ export const StudyGroup = model("StudyGroup", studyGroupSchema);
 export const GroupMember = model("GroupMember", groupMemberSchema);
 export const GroupPost = model("GroupPost", groupPostSchema);
 export const GroupReply = model("GroupReply", groupReplySchema);
+
+/* ---------------------------------------------------------- EmailToken */
+const emailTokenSchema = new Schema({
+  userId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+  kind: { type: String, enum: ["reset_password", "verify_email", "change_email"], required: true },
+  tokenHash: { type: String, required: true, unique: true },
+  targetEmail: { type: String, default: "" },
+  expiresAt: { type: Date, required: true },
+  usedAt: { type: Date, default: null },
+  createdAt: { type: Date, default: Date.now },
+});
+emailTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+emailTokenSchema.index({ userId: 1, kind: 1, usedAt: 1 });
+
+/* ---------------------------------------------------------- MediaAsset */
+const mediaAssetSchema = new Schema(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    publicId: { type: String, required: true, unique: true },
+    resourceType: { type: String, enum: ["image", "raw", "video"], default: "image" },
+    purpose: {
+      type: String,
+      enum: ["avatar", "note", "doubt_attachment", "group_attachment", "share_snapshot"],
+      required: true,
+    },
+    bytes: { type: Number, default: 0 },
+    url: { type: String, default: "" },
+  },
+  { timestamps: true }
+);
+
+export const EmailToken = model("EmailToken", emailTokenSchema);
+export const MediaAsset = model("MediaAsset", mediaAssetSchema);
 
 /* ----------------------------------------------------------- FeatureFlag */
 const featureFlagSchema = new Schema(

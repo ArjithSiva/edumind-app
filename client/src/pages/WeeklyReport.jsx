@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Printer, FileBarChart } from "lucide-react";
+import { Printer, FileBarChart, Mail } from "lucide-react";
 import { api, errMsg } from "../api";
 import { Banner, Page, Skeleton } from "../components/ui";
 import { ReadAloudButton } from "../components/ReadAloudButton";
@@ -8,6 +8,8 @@ export default function WeeklyReport() {
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [emailStatus, setEmailStatus] = useState("");
+  const [emailing, setEmailing] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -44,13 +46,33 @@ export default function WeeklyReport() {
             7-day summary ending {report.periodEndDay} · Level {report.level}
           </p>
         </div>
-        <div className="no-print" style={{ display: "flex", gap: 8 }}>
+        <div className="no-print" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <ReadAloudButton text={summaryText} />
+          <button
+            type="button"
+            className="btn ghost sm"
+            disabled={emailing}
+            onClick={async () => {
+              setEmailing(true);
+              setEmailStatus("");
+              try {
+                const { data } = await api.post("/api/report/weekly/email");
+                setEmailStatus(data.message || "Weekly report emailed.");
+              } catch (e) {
+                setEmailStatus(errMsg(e, "Could not email weekly report."));
+              } finally {
+                setEmailing(false);
+              }
+            }}
+          >
+            <Mail size={14} /> {emailing ? "Sending…" : "Email report"}
+          </button>
           <button type="button" className="btn primary sm" onClick={() => window.print()}>
             <Printer size={14} /> Print / PDF
           </button>
         </div>
       </div>
+      {emailStatus && <Banner kind={emailStatus.toLowerCase().includes("sent") ? "success" : "warn"}>{emailStatus}</Banner>}
 
       <div className="stats-grid">
         <div className="card stat-card">

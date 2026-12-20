@@ -27,6 +27,8 @@ const Ops = lazy(() => import("./pages/Ops"));
 const ShareCard = lazy(() => import("./pages/ShareCard"));
 const Classroom = lazy(() => import("./pages/Classroom"));
 const About = lazy(() => import("./pages/About"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const VerifyEmail = lazy(() => import("./pages/VerifyEmail"));
 
 function Booting() {
   return (
@@ -57,6 +59,8 @@ export default function App() {
       <Routes>
       <Route path="/login" element={<RedirectIfAuthed><Login /></RedirectIfAuthed>} />
       <Route path="/register" element={<RedirectIfAuthed><Register /></RedirectIfAuthed>} />
+      <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/verify-email" element={<VerifyEmail />} />
       <Route path="/share/:slug" element={<ShareCard />} />
       <Route path="/about" element={<About />} />
       <Route path="/onboarding" element={<RequireAuth><Onboarding /></RequireAuth>} />

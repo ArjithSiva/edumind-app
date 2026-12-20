@@ -21,6 +21,13 @@ const envSchema = z.object({
   MOCK_DAILY_SESSION_LIMIT: z.coerce.number().int().positive().default(5),
   UPSTASH_REDIS_REST_URL: z.string().default(""),
   UPSTASH_REDIS_REST_TOKEN: z.string().default(""),
+  MAIL_PROVIDER: z.enum(["resend", "mock", "disabled"]).default("disabled"),
+  MAIL_API_KEY: z.string().default(""),
+  MAIL_FROM: z.string().default(""),
+  CLOUDINARY_CLOUD_NAME: z.string().default(""),
+  CLOUDINARY_API_KEY: z.string().default(""),
+  CLOUDINARY_API_SECRET: z.string().default(""),
+  CLOUDINARY_URL: z.string().default(""),
 });
 
 let cached = null;
