@@ -3,6 +3,10 @@ import { protect } from "../middleware/auth.js";
 import { AiCallLog, AiQuota, Job, User, Quiz, Attempt, Flashcard, NoteSource } from "../models/index.js";
 import { getAllFlagsAsync, setFlagOverrideAsync } from "../config/flags.js";
 import { activeProvider, activeModel, aiConfigured } from "../services/ai.js";
+import { pingCache } from "../services/cacheStore.js";
+import { getMailStatus, sendMail } from "../services/mail/index.js";
+import { testEmailTemplate } from "../services/mail/templates.js";
+import { getMediaStatus } from "../services/media/cloudinary.js";
 
 const router = Router();
 router.use(protect);
@@ -62,6 +66,9 @@ router.get("/", async (_req, res, next) => {
       jobs: Object.fromEntries(jobCounts.map((j) => [j._id, j.count])),
       collections: { users, quizzes, attempts, flashcards, notes },
       quotaLast7Days: quotaAgg,
+      cache: await pingCache(),
+      mail: getMailStatus(),
+      media: getMediaStatus(),
       flags: await getAllFlagsAsync(),
     });
   } catch (err) {
@@ -80,6 +87,22 @@ router.patch("/flags", async (req, res, next) => {
     res.json({ flags: await getAllFlagsAsync({ force: true }) });
   } catch (err) {
     next(err);
+  }
+});
+
+router.post("/mail/test", async (req, res, next) => {
+  try {
+    const to = String(req.body?.to || req.user?.email || "").trim();
+    if (!to || !to.includes("@")) {
+      return res.status(400).json({ message: "Provide a valid recipient email." });
+    }
+    const result = await sendMail({
+      to,
+      ...testEmailTemplate({ sentAt: new Date().toISOString() }),
+    });
+    res.json({ ok: true, id: result.id, provider: result.provider });
+  } catch (err) {
+    res.status(err?.status || 502).json({ code: err?.code || "MAIL_ERROR", message: err?.message || "Failed to send test email." });
   }
 });
 

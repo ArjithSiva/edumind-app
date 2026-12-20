@@ -63,7 +63,9 @@ folder and `@edumind/shared` then fails to resolve (this was removed in the pre-
    - `CLIENT_URL` = your **client** URL exactly, no trailing slash, e.g. `https://edumind-app.vercel.app`
    - `CLIENT_VERCEL_PROJECT` (optional, for client preview URLs)
    - `AI_PROVIDER=groq`, `GROQ_API_KEY`, `GEMINI_API_KEY` (optional `OPENROUTER_API_KEY`)
-   - Optional `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`
+   - Optional `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` (shared rate limits, quotas, caching, leaderboards, presence; Mongo fallback when unset)
+   - Optional `MAIL_PROVIDER=resend`, `MAIL_API_KEY`, `MAIL_FROM` (forgot/reset password, email verification, weekly report email, welcome email; disabled cleanly when unset)
+   - Optional `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` (or `CLOUDINARY_URL`) for signed direct uploads (avatars, notes, attachments; inline fallback when unset). **Important:** In Cloudinary → Settings → Security, enable *"PDF and ZIP files delivery"* if you upload PDFs via Cloudinary.
 5. Deploy. Note the URL Vercel gives it (e.g. `https://edumind-api.vercel.app`).
 6. If the build says it cannot find `@edumind/shared`, set **Install Command** to `cd .. && npm ci` (Project → Settings → Build & Development).
 

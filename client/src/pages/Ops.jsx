@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Activity, Flag, RefreshCw } from "lucide-react";
+import { Activity, Flag, RefreshCw, Mail } from "lucide-react";
 import { api, errMsg } from "../api";
 import { Banner, Page, Skeleton } from "../components/ui";
 
@@ -7,6 +7,8 @@ export default function Ops() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [mailMsg, setMailMsg] = useState("");
+  const [mailBusy, setMailBusy] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -70,6 +72,51 @@ export default function Ops() {
           <strong style={{ fontSize: 16 }}>
             {data.collections.users} users · {data.collections.quizzes} quizzes · {data.collections.flashcards} cards
           </strong>
+        </div>
+        <div className="card stat-card">
+          <small className="muted">Cache / Rate Limits</small>
+          <strong style={{ fontSize: 16 }}>
+            {data.cache?.mode === "redis" ? "Upstash Redis" : "Mongo Fallback"}
+          </strong>
+          <small className="muted">
+            {data.cache?.latencyMs != null ? `${data.cache.latencyMs}ms ping · ` : ""}
+            {data.cache?.ok ? "healthy" : "degraded"}
+          </small>
+        </div>
+        <div className="card stat-card">
+          <small className="muted">Email (Resend)</small>
+          <strong style={{ fontSize: 16 }}>{data.mail?.provider || "disabled"}</strong>
+          <small className="muted">
+            {data.mail?.configured ? `from: ${data.mail.fromDomain || "configured"}` : "not configured"}
+          </small>
+          <button
+            type="button"
+            className="btn ghost sm"
+            style={{ marginTop: 8, alignSelf: "flex-start" }}
+            disabled={mailBusy || !data.mail?.configured}
+            onClick={async () => {
+              setMailBusy(true);
+              setMailMsg("");
+              try {
+                const res = await api.post("/api/ops/mail/test", {});
+                setMailMsg(`Test email sent (id: ${res.data.id || "ok"})`);
+              } catch (e) {
+                setMailMsg(errMsg(e, "Failed to send test email."));
+              } finally {
+                setMailBusy(false);
+              }
+            }}
+          >
+            <Mail size={13} /> {mailBusy ? "Sending…" : "Send test email"}
+          </button>
+          {mailMsg && <small className="muted" style={{ marginTop: 4 }}>{mailMsg}</small>}
+        </div>
+        <div className="card stat-card">
+          <small className="muted">Media Storage</small>
+          <strong style={{ fontSize: 16 }}>
+            {data.media?.mode === "cloudinary" ? "Cloudinary" : "Inline Fallback"}
+          </strong>
+          <small className="muted">{data.media?.configured ? "signed direct upload" : "keys unset"}</small>
         </div>
       </div>
 

@@ -41,6 +41,7 @@ import reportRoutes from "./routes/report.js";
 import opsRoutes from "./routes/ops.js";
 import shareRoutes from "./routes/share.js";
 import classroomRoutes from "./routes/classroom.js";
+import mediaRoutes from "./routes/media.js";
 
 const config = getConfig();
 
@@ -175,6 +176,7 @@ app.use("/api/report", reportRoutes);
 app.use("/api/ops", opsRoutes);
 app.use("/api/share", shareRoutes);
 app.use("/api/classroom", classroomRoutes);
+app.use("/api/media", mediaRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

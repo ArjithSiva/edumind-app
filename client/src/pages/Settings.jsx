@@ -51,6 +51,10 @@ export default function Settings() {
   const [emailMsg, setEmailMsg] = useState("");
   const [emailError, setEmailError] = useState("");
   const [dangerError, setDangerError] = useState("");
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [verifyMsg, setVerifyMsg] = useState("");
+  const [verifyBusy, setVerifyBusy] = useState(false);
+  const [emailPrefsError, setEmailPrefsError] = useState("");
   const [confirmDeleteEmail, setConfirmDeleteEmail] = useState("");
   const [accountBusy, setAccountBusy] = useState(false);
   const deleteDialogRef = useRef(null);
@@ -224,6 +228,84 @@ export default function Settings() {
                 <input id="stz" value={form.timezone} placeholder="Asia/Kolkata"
                   spellCheck={false} onChange={set("timezone")} />
               </div>
+            </div>
+
+            <div className="field">
+              <label>Profile photo</label>
+              <div className="row wrap" style={{ gap: 12 }}>
+                <span className="avatar" style={{ width: 46, height: 46, fontSize: 16, background: form.avatarColor || "#2f5bea" }}>
+                  {user?.avatarUrl ? (
+                    <img src={user.avatarUrl} alt={user.name || "Avatar"} />
+                  ) : (
+                    (user?.name || "S").split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase()
+                  )}
+                </span>
+                <label className="btn outline sm" style={{ cursor: avatarBusy ? "not-allowed" : "pointer" }}>
+                  {avatarBusy ? "Uploading…" : "Upload photo"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    style={{ display: "none" }}
+                    disabled={avatarBusy}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (!file) return;
+                      if (file.size > 2 * 1024 * 1024) {
+                        return setProfileError("Photo must be under 2 MB.");
+                      }
+                      setAvatarBusy(true);
+                      setProfileError("");
+                      try {
+                        const { data: sig } = await api.post("/api/media/sign", { purpose: "avatar" });
+                        const fd = new FormData();
+                        fd.append("file", file);
+                        fd.append("api_key", sig.apiKey);
+                        fd.append("timestamp", String(sig.timestamp));
+                        fd.append("signature", sig.signature);
+                        fd.append("folder", sig.folder);
+                        const upRes = await fetch(`https://api.cloudinary.com/v1_1/${sig.cloudName}/image/upload`, {
+                          method: "POST",
+                          body: fd,
+                        });
+                        const upData = await upRes.json();
+                        if (!upRes.ok) throw new Error(upData?.error?.message || "Upload failed");
+                        const { data: attached } = await api.post("/api/media/avatar", {
+                          publicId: upData.public_id,
+                          bytes: upData.bytes || file.size,
+                        });
+                        setUser({ ...user, avatarUrl: attached.avatarUrl, avatarPublicId: attached.avatarPublicId });
+                      } catch (err) {
+                        setProfileError(errMsg(err, "Could not upload profile photo."));
+                      } finally {
+                        setAvatarBusy(false);
+                      }
+                    }}
+                  />
+                </label>
+                {user?.avatarUrl && (
+                  <button
+                    type="button"
+                    className="btn ghost sm"
+                    disabled={avatarBusy}
+                    onClick={async () => {
+                      setAvatarBusy(true);
+                      setProfileError("");
+                      try {
+                        await api.delete("/api/media/avatar");
+                        setUser({ ...user, avatarUrl: "", avatarPublicId: "" });
+                      } catch (err) {
+                        setProfileError(errMsg(err, "Could not remove photo."));
+                      } finally {
+                        setAvatarBusy(false);
+                      }
+                    }}
+                  >
+                    Remove photo
+                  </button>
+                )}
+              </div>
+              <span className="hint">Optional JPG, PNG, or WebP up to 2 MB (Cloudinary signed upload).</span>
             </div>
 
             <div className="field">
@@ -562,8 +644,70 @@ export default function Settings() {
           </Card>
 
           <Card>
+            <h3 className="sec-title">Notifications &amp; Email</h3>
+            <p className="sec-sub">Control optional emails sent via Resend</p>
+            {emailPrefsError && <Banner kind="error">{emailPrefsError}</Banner>}
+            <div className="stack" style={{ gap: 10 }}>
+              {[
+                { key: "weeklyReport", label: "Weekly learning report emails" },
+                { key: "classroomInvites", label: "Classroom invite emails" },
+                { key: "nudges", label: "Friend nudge digests" },
+                { key: "securityAlerts", label: "Password & security alerts" },
+              ].map((pref) => (
+                <label key={pref.key} className="row" style={{ justifyContent: "space-between", cursor: "pointer" }}>
+                  <span>{pref.label}</span>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(user?.emailPrefs?.[pref.key] ?? (pref.key !== "nudges"))}
+                    onChange={async (e) => {
+                      setEmailPrefsError("");
+                      try {
+                        const { data } = await api.put("/api/auth/me", {
+                          emailPrefs: { [pref.key]: e.target.checked },
+                        });
+                        setUser(data.user);
+                      } catch (err) {
+                        setEmailPrefsError(errMsg(err, "Could not update email preferences."));
+                      }
+                    }}
+                  />
+                </label>
+              ))}
+            </div>
+          </Card>
+
+          <Card>
             <h3 className="sec-title">Account &amp; Security</h3>
-            <p className="sec-sub">{user?.email}</p>
+            <div className="row wrap" style={{ justifyContent: "space-between", gap: 8, marginBottom: 12 }}>
+              <span className="muted" style={{ fontSize: 13 }}>{user?.email}</span>
+              {user?.emailVerifiedAt ? (
+                <span className="tag green">Verified</span>
+              ) : (
+                <div className="row" style={{ gap: 8 }}>
+                  <span className="tag amber">Unverified</span>
+                  <button
+                    type="button"
+                    className="link-btn"
+                    disabled={verifyBusy}
+                    onClick={async () => {
+                      setVerifyBusy(true);
+                      setVerifyMsg("");
+                      try {
+                        const { data } = await api.post("/api/auth/verify-email/send");
+                        setVerifyMsg(data.message || "Verification email sent.");
+                      } catch (err) {
+                        setVerifyMsg(errMsg(err, "Could not send verification email."));
+                      } finally {
+                        setVerifyBusy(false);
+                      }
+                    }}
+                  >
+                    {verifyBusy ? "Sending…" : "Verify email"}
+                  </button>
+                </div>
+              )}
+            </div>
+            {verifyMsg && <Banner kind={verifyMsg.toLowerCase().includes("sent") ? "success" : "warn"}>{verifyMsg}</Banner>}
 
             {pwError && <Banner kind="error">{pwError}</Banner>}
             {pwMsg && <Banner kind="success">{pwMsg}</Banner>}

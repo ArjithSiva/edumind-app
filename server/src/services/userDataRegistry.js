@@ -40,7 +40,10 @@ import {
   Notification,
   Classroom,
   ClassroomMember,
+  EmailToken,
+  MediaAsset,
 } from "../models/index.js";
+import { deleteAsset } from "./media/cloudinary.js";
 
 /**
  * Transfer ownership of any StudyGroup owned by `userId` to the earliest
@@ -328,6 +331,22 @@ export const userDataRegistry = [
     name: "ClassroomMember",
     export: (userId) => ClassroomMember.find({ studentId: userId }).lean(),
     erase: (userId) => ClassroomMember.deleteMany({ studentId: userId }),
+  },
+  {
+    name: "EmailToken",
+    export: (userId) => EmailToken.find({ userId }).lean(),
+    erase: (userId) => EmailToken.deleteMany({ userId }),
+  },
+  {
+    name: "MediaAsset",
+    export: (userId) => MediaAsset.find({ userId }).lean(),
+    erase: async (userId) => {
+      const assets = await MediaAsset.find({ userId }).select("publicId resourceType").lean();
+      for (const a of assets) {
+        await deleteAsset(a.publicId, a.resourceType || "image");
+      }
+      await MediaAsset.deleteMany({ userId });
+    },
   },
 ];
 
