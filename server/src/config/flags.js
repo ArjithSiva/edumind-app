@@ -17,7 +17,7 @@ const DEFAULTS = {
   voiceTutor: false,
 };
 
-const CACHE_TTL_MS = 5_000;
+const CACHE_TTL_MS = 30_000;
 let runtimeOverrides = new Map();
 let lastLoadedAt = 0;
 
