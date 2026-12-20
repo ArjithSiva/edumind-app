@@ -1,19 +1,40 @@
-import { useEffect, useState } from "react";
-import { Bell, Check } from "lucide-react";
-import { api } from "../api";
+import { useEffect, useRef, useState } from "react";
+import { Bell, Check, Loader2 } from "lucide-react";
+import { api, errMsg } from "../api";
+
+function formatRelative(iso) {
+  if (!iso) return "";
+  const ms = Date.now() - new Date(iso).getTime();
+  if (!Number.isFinite(ms) || ms < 0) return "";
+  const mins = Math.floor(ms / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d ago`;
+}
 
 export function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState([]);
   const [unread, setUnread] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const wrapRef = useRef(null);
+  const triggerRef = useRef(null);
 
   const load = async () => {
+    setLoading(true);
+    setError("");
     try {
       const { data } = await api.get("/api/notifications?limit=12");
       setItems(data.items || []);
       setUnread(data.unreadCount || 0);
-    } catch {
-      /* ignore transient */
+    } catch (e) {
+      setError(errMsg(e, "Could not load notifications."));
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -21,12 +42,33 @@ export function NotificationBell() {
     load();
   }, []);
 
+  useEffect(() => {
+    if (!open) return undefined;
+    const onPointerDown = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
   const markAllRead = async () => {
     try {
       await api.post("/api/notifications/read-all");
       setItems((prev) => prev.map((n) => ({ ...n, read: true })));
       setUnread(0);
-    } catch { /* ignore */ }
+    } catch { /* ignore transient */ }
   };
 
   const markOne = async (id) => {
@@ -34,19 +76,23 @@ export function NotificationBell() {
       await api.post(`/api/notifications/${id}/read`);
       setItems((prev) => prev.map((n) => (n._id === id ? { ...n, read: true } : n)));
       setUnread((u) => Math.max(0, u - 1));
-    } catch { /* ignore */ }
+    } catch { /* ignore transient */ }
   };
 
   return (
-    <div style={{ position: "relative" }}>
+    <div ref={wrapRef} style={{ position: "relative" }}>
       <button
+        ref={triggerRef}
         type="button"
         className="icon-btn"
+        style={{ position: "relative" }}
         aria-label={`Notifications (${unread} unread)`}
         aria-expanded={open}
+        aria-controls="notif-popover"
         onClick={() => {
-          setOpen((o) => !o);
-          if (!open) load();
+          const next = !open;
+          setOpen(next);
+          if (next) load();
         }}
         title="Notifications"
       >
@@ -55,35 +101,43 @@ export function NotificationBell() {
       </button>
 
       {open && (
-        <div className="notif-panel card" role="region" aria-label="Notification centre">
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-            <strong style={{ fontSize: 13 }}>Notifications</strong>
+        <div id="notif-popover" className="notif-panel" role="region" aria-label="Notification centre">
+          <div className="notif-head">
+            <strong style={{ fontSize: 13.5 }}>Notifications</strong>
             {unread > 0 && (
               <button type="button" className="btn ghost sm" onClick={markAllRead}>
                 <Check size={12} /> Mark all read
               </button>
             )}
           </div>
-          {items.length === 0 ? (
-            <p className="muted" style={{ fontSize: 12, margin: "8px 0" }}>You're all caught up.</p>
+
+          {loading && items.length === 0 ? (
+            <div className="notif-empty" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+              <Loader2 size={14} className="spin" /> Loading…
+            </div>
+          ) : error ? (
+            <div className="notif-empty" style={{ color: "var(--red)" }}>{error}</div>
+          ) : items.length === 0 ? (
+            <div className="notif-empty">You&apos;re all caught up.</div>
           ) : (
-            <div style={{ display: "grid", gap: 6, maxHeight: 280, overflowY: "auto" }}>
+            <div className="notif-list">
               {items.map((n) => (
                 <button
                   key={n._id}
                   type="button"
+                  className={`notif-item ${n.read ? "" : "unread"}`}
                   onClick={() => !n.read && markOne(n._id)}
-                  style={{
-                    textAlign: "left",
-                    padding: "8px 10px",
-                    borderRadius: 8,
-                    border: "1px solid var(--border)",
-                    background: n.read ? "transparent" : "var(--bg-subtle)",
-                    cursor: "pointer",
-                  }}
                 >
-                  <div style={{ fontSize: 12, fontWeight: n.read ? 500 : 700 }}>{n.title}</div>
-                  {n.body && <div className="muted" style={{ fontSize: 11 }}>{n.body}</div>}
+                  {!n.read && <span className="notif-unread-dot" aria-hidden="true" />}
+                  <div style={{ minWidth: 0, flex: 1, display: "grid", gap: 2 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+                      <span style={{ fontSize: 12.5, fontWeight: n.read ? 500 : 700, overflowWrap: "anywhere" }}>{n.title}</span>
+                      {n.createdAt && (
+                        <small className="muted" style={{ fontSize: 10.5, flex: "none" }}>{formatRelative(n.createdAt)}</small>
+                      )}
+                    </div>
+                    {n.body && <div className="muted" style={{ fontSize: 11.5, lineHeight: 1.45, overflowWrap: "anywhere" }}>{n.body}</div>}
+                  </div>
                 </button>
               ))}
             </div>

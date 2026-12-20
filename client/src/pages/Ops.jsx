@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Activity, Flag, RefreshCw } from "lucide-react";
 import { api, errMsg } from "../api";
-import { Banner, Skeleton } from "../components/ui";
+import { Banner, Page, Skeleton } from "../components/ui";
 
 export default function Ops() {
   const [data, setData] = useState(null);
@@ -34,13 +34,14 @@ export default function Ops() {
     }
   };
 
-  if (loading) return <Skeleton rows={5} />;
-  if (error) return <Banner kind="error">{error}</Banner>;
+  if (loading) return <Page><Skeleton rows={5} /></Page>;
+  if (error) return <Page><Banner kind="error">{error}</Banner></Page>;
   if (!data) return null;
 
   return (
-    <div style={{ display: "grid", gap: 18 }}>
-      <div className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+    <Page>
+    <div className="stack">
+      <div className="card pad" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
         <div>
           <h2 style={{ margin: 0, display: "flex", alignItems: "center", gap: 8, fontSize: 18 }}>
             <Activity size={18} /> Owner Ops Dashboard
@@ -72,7 +73,7 @@ export default function Ops() {
         </div>
       </div>
 
-      <section className="card">
+      <section className="card pad">
         <h3 style={{ margin: "0 0 12px", display: "flex", alignItems: "center", gap: 8, fontSize: 16 }}>
           <Flag size={16} /> Feature Flags
         </h3>
@@ -90,5 +91,6 @@ export default function Ops() {
         </div>
       </section>
     </div>
+    </Page>
   );
 }

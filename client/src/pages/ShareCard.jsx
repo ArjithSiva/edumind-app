@@ -42,12 +42,12 @@ export default function ShareCard() {
         <p className="muted" style={{ margin: "0 0 20px", fontSize: 13 }}>EduMind AI Learner</p>
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-          <div className="card" style={{ background: "var(--bg-subtle)" }}>
+          <div className="card pad" style={{ background: "var(--bg-subtle)" }}>
             <Flame size={18} style={{ color: "#f97316" }} />
             <div style={{ fontSize: 22, fontWeight: 800 }}>{card.streak}d</div>
             <small className="muted">Current Streak (Best {card.longestStreak}d)</small>
           </div>
-          <div className="card" style={{ background: "var(--bg-subtle)" }}>
+          <div className="card pad" style={{ background: "var(--bg-subtle)" }}>
             <Award size={18} style={{ color: "var(--brand)" }} />
             <div style={{ fontSize: 22, fontWeight: 800 }}>Lvl {card.level}</div>
             <small className="muted">Learning Level</small>

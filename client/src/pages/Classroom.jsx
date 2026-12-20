@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { GraduationCap, Plus, Users, UserPlus } from "lucide-react";
 import { api, errMsg } from "../api";
-import { Banner, Empty, Skeleton } from "../components/ui";
+import { Banner, Empty, Page, Skeleton } from "../components/ui";
 
 export default function Classroom() {
   const [data, setData] = useState({ role: "student", teaching: [], enrolled: [] });
@@ -62,14 +62,15 @@ export default function Classroom() {
     }
   };
 
-  if (loading) return <Skeleton rows={4} />;
+  if (loading) return <Page><Skeleton rows={4} /></Page>;
 
   return (
-    <div style={{ display: "grid", gap: 18 }}>
+    <Page>
+    <div className="stack">
       {error && <Banner kind="error">{error}</Banner>}
 
       <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}>
-        <section className="card">
+        <section className="card pad">
           <h3 style={{ margin: "0 0 10px", display: "flex", alignItems: "center", gap: 8, fontSize: 16 }}>
             <UserPlus size={16} /> Join a Classroom
           </h3>
@@ -85,7 +86,7 @@ export default function Classroom() {
           </form>
         </section>
 
-        <section className="card">
+        <section className="card pad">
           <h3 style={{ margin: "0 0 10px", display: "flex", alignItems: "center", gap: 8, fontSize: 16 }}>
             <Plus size={16} /> Create Classroom (Teacher)
           </h3>
@@ -110,7 +111,7 @@ export default function Classroom() {
       </div>
 
       {data.teaching.length > 0 && (
-        <section className="card">
+        <section className="card pad">
           <h3 style={{ margin: "0 0 10px", display: "flex", alignItems: "center", gap: 8, fontSize: 16 }}>
             <GraduationCap size={16} /> Classrooms You Teach
           </h3>
@@ -131,7 +132,7 @@ export default function Classroom() {
       )}
 
       {roster && (
-        <section className="card">
+        <section className="card pad">
           <h3 style={{ margin: "0 0 10px", fontSize: 16 }}>Roster: {roster.classroom.name} ({roster.roster.length})</h3>
           {roster.roster.length === 0 ? (
             <Empty title="No students yet" body={`Share invite code ${roster.classroom.inviteCode} with your students.`} />
@@ -148,7 +149,7 @@ export default function Classroom() {
         </section>
       )}
 
-      <section className="card">
+      <section className="card pad">
         <h3 style={{ margin: "0 0 10px", fontSize: 16 }}>Enrolled Classrooms</h3>
         {data.enrolled.length === 0 ? (
           <Empty title="Not enrolled in any classroom" body="Ask your teacher for an invite code to join." />
@@ -164,5 +165,6 @@ export default function Classroom() {
         )}
       </section>
     </div>
+    </Page>
   );
 }

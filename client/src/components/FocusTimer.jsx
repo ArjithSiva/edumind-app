@@ -82,7 +82,7 @@ export function FocusTimer({ onLogged }) {
   const secs = String(secondsLeft % 60).padStart(2, "0");
 
   return (
-    <div className="card">
+    <div className="card pad">
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontWeight: 700, fontSize: 14 }}>
           <Timer size={16} /> Focus Timer

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Printer, FileBarChart } from "lucide-react";
 import { api, errMsg } from "../api";
-import { Banner, Skeleton } from "../components/ui";
+import { Banner, Page, Skeleton } from "../components/ui";
 import { ReadAloudButton } from "../components/ReadAloudButton";
 
 export default function WeeklyReport() {
@@ -22,8 +22,8 @@ export default function WeeklyReport() {
     })();
   }, []);
 
-  if (loading) return <Skeleton rows={5} />;
-  if (error) return <Banner kind="error">{error}</Banner>;
+  if (loading) return <Page><Skeleton rows={5} /></Page>;
+  if (error) return <Page><Banner kind="error">{error}</Banner></Page>;
   if (!report) return null;
 
   const accuracy = report.thisWeek.questions
@@ -33,8 +33,9 @@ export default function WeeklyReport() {
   const summaryText = `Weekly report ending ${report.periodEndDay}. You studied ${report.thisWeek.minutes} minutes across ${report.thisWeek.activeDays} active days, answered ${report.thisWeek.questions} questions with ${accuracy}% accuracy, and hold a ${report.streak}-day streak.`;
 
   return (
-    <div style={{ display: "grid", gap: 18 }} className="print-report">
-      <div className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+    <Page>
+    <div className="print-report">
+      <div className="card pad" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
         <div>
           <h2 style={{ margin: 0, display: "flex", alignItems: "center", gap: 8, fontSize: 18 }}>
             <FileBarChart size={18} /> Weekly Learning Report
@@ -75,7 +76,7 @@ export default function WeeklyReport() {
       </div>
 
       <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}>
-        <section className="card">
+        <section className="card pad">
           <h3 style={{ margin: "0 0 10px", fontSize: 15 }}>Needs Focus</h3>
           {report.weakTopics.length === 0 ? (
             <p className="muted" style={{ fontSize: 13 }}>No weak topics flagged yet.</p>
@@ -88,7 +89,7 @@ export default function WeeklyReport() {
           )}
         </section>
 
-        <section className="card">
+        <section className="card pad">
           <h3 style={{ margin: "0 0 10px", fontSize: 15 }}>Recommended Next Actions</h3>
           {report.nextActions.length === 0 ? (
             <p className="muted" style={{ fontSize: 13 }}>Keep up your current study cadence.</p>
@@ -102,5 +103,6 @@ export default function WeeklyReport() {
         </section>
       </div>
     </div>
+    </Page>
   );
 }

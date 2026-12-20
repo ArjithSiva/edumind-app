@@ -37,6 +37,25 @@ export const NAV_MORE = [
   { to: "/settings", label: "Settings", icon: Settings, title: "Settings", sub: "Your learning profile and preferences" },
 ];
 
+const NAV_GROUPS = [
+  {
+    label: "Core",
+    items: NAV,
+  },
+  {
+    label: "Practice & AI",
+    items: NAV_MORE.filter((i) => ["/learning", "/flashcards", "/mock", "/notes", "/career", "/assignments", "/report"].includes(i.to)),
+  },
+  {
+    label: "Social & Class",
+    items: NAV_MORE.filter((i) => ["/friends", "/groups", "/classroom", "/doubts"].includes(i.to)),
+  },
+  {
+    label: "Account",
+    items: NAV_MORE.filter((i) => ["/settings"].includes(i.to)),
+  },
+];
+
 const OPS_ITEM = { to: "/ops", label: "Owner Ops", icon: Activity, title: "Owner Ops", sub: "Provider health, latency & feature flags" };
 const ALL = [...NAV, ...NAV_MORE, OPS_ITEM];
 
@@ -256,51 +275,79 @@ export default function Layout() {
       </AnimatePresence>
 
       <aside ref={bgRefs.sidebar} id="app-sidebar" className={`sidebar ${open ? "open" : ""}`}>
-        <div className="brand">
-          <span className="mark">
-            <BookOpen size={16} />
-          </span>
-          <span>
-            EduMind <em>AI</em>
-          </span>
+        <div className="sidebar-top">
+          <div className="brand">
+            <span className="mark">
+              <BookOpen size={16} />
+            </span>
+            <span>
+              EduMind <em>AI</em>
+            </span>
+          </div>
         </div>
 
-        <StreakCard streak={user?.streak || 0} />
-
-        <nav className="nav-group">
-          {NAV.map((item) => (
-            <NavItem key={item.to} item={item} />
+        <nav className="sidebar-nav" aria-label="Main navigation">
+          {NAV_GROUPS.map((group) => (
+            <div key={group.label} className="nav-group">
+              <div className="nav-label">{group.label}</div>
+              {group.items.map((item) => (
+                <NavItem key={item.to} item={item} />
+              ))}
+            </div>
           ))}
+          {user?.isAdmin && (
+            <div className="nav-group">
+              <div className="nav-label">Admin</div>
+              <NavItem item={OPS_ITEM} />
+            </div>
+          )}
         </nav>
 
-        <div className="nav-label">More</div>
-        <nav className="nav-group">
-          {NAV_MORE.map((item) => (
-            <NavItem key={item.to} item={item} />
-          ))}
-          {user?.isAdmin && <NavItem item={OPS_ITEM} />}
-        </nav>
-
-        <div className="whoami">
-          <span className="avatar">{initials}</span>
-          <span style={{ minWidth: 0, flex: 1 }}>
-            <b style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-              {user?.name || "Student"}
-            </b>
-            <small>{user?.department || "Student"}</small>
-          </span>
-          <button
-            className="icon-btn"
-            style={{ width: 30, height: 30, background: "transparent", borderColor: "rgba(255,255,255,.14)", color: "#8a97bd" }}
-            onClick={async () => {
-              await logout();
-              navigate("/login", { replace: true });
-            }}
-            title="Sign out"
-            aria-label="Sign out"
-          >
-            <LogOut size={14} />
-          </button>
+        <div className="sidebar-account">
+          <div className="sidebar-account-row">
+            <span className="avatar" style={user?.avatarColor ? { background: user.avatarColor } : undefined}>
+              {user?.avatarUrl ? <img src={user.avatarUrl} alt="" /> : initials}
+            </span>
+            <span className="sidebar-account-meta">
+              <b>{user?.name || "Student"}</b>
+              <small>{user?.username ? `@${user.username}` : (user?.email || user?.department || "Student")}</small>
+            </span>
+            <span className="sidebar-streak-pill" title="Current active streak">
+              <Flame size={12} /> {user?.streak || 0}d
+            </span>
+          </div>
+          <div className="sidebar-account-actions">
+            <NavLink
+              to="/settings"
+              className="sidebar-icon-btn"
+              title="Settings"
+              aria-label="Settings"
+            >
+              <Settings size={14} />
+            </NavLink>
+            <button
+              type="button"
+              className="sidebar-icon-btn"
+              onClick={toggle}
+              title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+              aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            >
+              {isDark ? <Sun size={14} /> : <Moon size={14} />}
+            </button>
+            <div style={{ flex: 1 }} />
+            <button
+              type="button"
+              className="sidebar-icon-btn"
+              onClick={async () => {
+                await logout();
+                navigate("/login", { replace: true });
+              }}
+              title="Sign out"
+              aria-label="Sign out"
+            >
+              <LogOut size={14} />
+            </button>
+          </div>
         </div>
       </aside>
 

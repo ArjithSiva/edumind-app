@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Layers, Plus, RotateCw, Trash2, CheckCircle2 } from "lucide-react";
 import { api, errMsg } from "../api";
-import { Banner, Empty, Skeleton } from "../components/ui";
+import { Banner, Empty, Page, Skeleton } from "../components/ui";
 import { ReadAloudButton } from "../components/ReadAloudButton";
 
 const RATINGS = [
@@ -106,13 +106,14 @@ export default function Flashcards() {
     }
   };
 
-  if (loading) return <Skeleton rows={5} />;
+  if (loading) return <Page><Skeleton rows={5} /></Page>;
 
   return (
-    <div style={{ display: "grid", gap: 18 }}>
+    <Page>
+    <div className="stack">
       {error && <Banner kind="error">{error}</Banner>}
 
-      <section className="card">
+      <section className="card pad">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
           <h2 style={{ margin: 0, display: "flex", alignItems: "center", gap: 8, fontSize: 18 }}>
             <Layers size={18} /> Due for Review ({due.length})
@@ -165,7 +166,7 @@ export default function Flashcards() {
         )}
       </section>
 
-      <section className="card">
+      <section className="card pad">
         <h3 style={{ margin: "0 0 12px", display: "flex", alignItems: "center", gap: 8, fontSize: 16 }}>
           <Plus size={16} /> Add Flashcard
         </h3>
@@ -200,7 +201,7 @@ export default function Flashcards() {
         </form>
       </section>
 
-      <section className="card">
+      <section className="card pad">
         <h3 style={{ margin: "0 0 12px", fontSize: 16 }}>Your Deck ({all.length})</h3>
         {all.length === 0 ? (
           <Empty title="No flashcards yet" body="Add cards above or import them from Smart Notes." />
@@ -230,5 +231,6 @@ export default function Flashcards() {
         )}
       </section>
     </div>
+    </Page>
   );
 }
