@@ -37,12 +37,12 @@ export function Card({ children, className = "", pad = true, ...rest }) {
 export function Section({ title, sub, action, children }) {
   return (
     <>
-      <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
-        <div>
+      <div className="row wrap" style={{ justifyContent: "space-between", alignItems: "flex-start", gap: 10, marginBottom: action ? 8 : 0 }}>
+        <div style={{ minWidth: 0, flex: "1 1 180px" }}>
           <h3 className="sec-title">{title}</h3>
           {sub && <p className="sec-sub">{sub}</p>}
         </div>
-        {action}
+        {action && <div style={{ maxWidth: "100%", flex: "0 1 auto" }}>{action}</div>}
       </div>
       {children}
     </>

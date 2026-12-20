@@ -377,7 +377,7 @@ export default function Learning() {
                     title="AI Study Coach"
                     sub="Phrases study-technique advice strictly from your computed metrics"
                     action={
-                      <div className="row" style={{ gap: 8 }}>
+                      <div className="row wrap" style={{ gap: 8 }}>
                         <ModelPicker feature="insight" />
                         <button
                           type="button"

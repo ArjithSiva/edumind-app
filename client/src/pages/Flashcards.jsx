@@ -181,6 +181,7 @@ export default function Flashcards() {
           <textarea
             className="input"
             rows={2}
+            style={{ minHeight: 74, padding: "10px 16px 14px 12px", resize: "vertical" }}
             placeholder="Back (answer or explanation)"
             value={back}
             onChange={(e) => setBack(e.target.value)}

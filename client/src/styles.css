@@ -375,7 +375,7 @@ input, select, textarea { font: inherit; color: inherit; }
   border-radius: var(--r);
   box-shadow: var(--shadow-sm);
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .card.pad { padding: 18px; }
 .card.raised { box-shadow: var(--shadow); }
@@ -464,12 +464,14 @@ input, select, textarea { font: inherit; color: inherit; }
 .field select, select.input {
   appearance: none;
   -webkit-appearance: none;
+  -moz-appearance: none;
   padding-right: 34px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%237d88a3' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 11px center;
   cursor: pointer;
 }
+.field select::-ms-expand, select.input::-ms-expand { display: none; }
 select option {
   background: var(--surface);
   color: var(--text);

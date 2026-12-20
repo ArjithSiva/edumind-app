@@ -114,7 +114,7 @@ export default function Dashboard() {
               </p>
             </div>
             {s && (
-              <div className="row" style={{ gap: 18 }}>
+              <div className="row wrap" style={{ gap: 16 }}>
                 <Stat icon={Flame} tone="amber" label="Day streak" value={s.streak} />
                 <Stat icon={Clock} tone="violet" label="Study hours" value={s.studyHours} />
                 <Stat icon={Target} tone="green" label="Overall" value={`${s.overall}%`} />
@@ -307,7 +307,7 @@ export default function Dashboard() {
 
 function Stat({ icon: Icon, tone, label, value }) {
   return (
-    <div className="row" style={{ gap: 9 }}>
+    <div className="row" style={{ gap: 9, flex: "none", whiteSpace: "nowrap", overflowWrap: "normal" }}>
       <span style={{
         width: 34, height: 34, borderRadius: 10, display: "grid", placeItems: "center",
         flex: "none", ...TONE_STYLE[tone],
