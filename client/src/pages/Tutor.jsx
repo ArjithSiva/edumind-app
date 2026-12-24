@@ -561,7 +561,7 @@ export default function Tutor() {
                 </div>
               </div>
             ) : (
-              <div className="stack" style={{ gap: 14 }}>
+              <div className="stack tutor-msg-list" style={{ gap: 14 }}>
                 <AnimatePresence initial={false}>
                   {messages.map((msg, i) => {
                     const isLastAssistant = msg.role === "assistant" && i === messages.length - 1;
@@ -572,9 +572,9 @@ export default function Tutor() {
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.25 }}
-                        className="row"
+                        className={`row tutor-msg ${msg.role === "user" ? "is-user" : "is-assistant"}`}
                         style={{
-                          alignItems: "flex-start", gap: 10, maxWidth: 820,
+                          alignItems: "flex-start", gap: 10, maxWidth: "min(820px, 100%)",
                           flexDirection: msg.role === "user" ? "row-reverse" : "row",
                           marginLeft: msg.role === "user" ? "auto" : 0,
                         }}
@@ -588,15 +588,19 @@ export default function Tutor() {
                           {msg.role === "user" ? (user?.name?.[0] || "S").toUpperCase() : "AI"}
                         </span>
 
-                        <div style={{
-                          padding: "12px 14px", borderRadius: 12,
-                          background: msg.role === "user" ? "var(--brand)" : "var(--surface-2)",
-                          color: msg.role === "user" ? "#fff" : "var(--text)",
-                          border: msg.role === "user" ? "none" : `1px solid ${isOfftopic ? "var(--border)" : "var(--line)"}`,
-                          borderTopRightRadius: msg.role === "user" ? 4 : 12,
-                          borderTopLeftRadius: msg.role === "user" ? 12 : 4,
-                          minWidth: 0,
-                        }}>
+                        <div
+                          className="tutor-bubble"
+                          style={{
+                            padding: "12px 14px", borderRadius: 12,
+                            background: msg.role === "user" ? "var(--brand)" : "var(--surface-2)",
+                            color: msg.role === "user" ? "#fff" : "var(--text)",
+                            border: msg.role === "user" ? "none" : `1px solid ${isOfftopic ? "var(--border)" : "var(--line)"}`,
+                            borderTopRightRadius: msg.role === "user" ? 4 : 12,
+                            borderTopLeftRadius: msg.role === "user" ? 12 : 4,
+                            minWidth: 0,
+                            maxWidth: "100%",
+                          }}
+                        >
                           {msg.role === "user" ? (
                             <span style={{ fontSize: 13.5 }}>{msg.content}</span>
                           ) : msg.streaming && !msg.content ? (
@@ -606,11 +610,11 @@ export default function Tutor() {
                               <Markdown>{msg.content}</Markdown>
                               {!isOfftopic && <ResourceList resources={msg.resources} />}
                               {!msg.streaming && msg.content && (
-                                <div className="row wrap" style={{ gap: 8, marginTop: 10, paddingTop: 8, borderTop: "1px solid var(--border)", justifyContent: "space-between", alignItems: "center" }}>
-                                  <span className="muted" style={{ fontSize: 11 }}>
+                                <div className="row wrap tutor-msg-actions" style={{ gap: 8, marginTop: 10, paddingTop: 8, borderTop: "1px solid var(--border)", justifyContent: "space-between", alignItems: "center" }}>
+                                  <span className="muted tutor-msg-model" style={{ fontSize: 11 }}>
                                     {msg.model ? `answered by ${msg.model}` : ""}
                                   </span>
-                                  <div className="row" style={{ gap: 4 }}>
+                                  <div className="row tutor-msg-btns" style={{ gap: 4 }}>
                                     {speech.supported && (
                                       <button
                                         type="button"

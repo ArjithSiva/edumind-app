@@ -1,5 +1,6 @@
 import { Router } from "express";
-import { protect } from "../middleware/auth.js";
+import mongoose from "mongoose";
+import { protect, denyDemoWrites } from "../middleware/auth.js";
 import { Notification } from "../models/index.js";
 import { remindDueTasks } from "../services/notify.js";
 
@@ -29,6 +30,15 @@ router.post("/read-all", async (req, res, next) => {
   }
 });
 
+router.delete("/", denyDemoWrites, async (req, res, next) => {
+  try {
+    const result = await Notification.deleteMany({ userId: req.user._id });
+    res.json({ ok: true, deletedCount: result.deletedCount ?? 0 });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.post("/:id/read", async (req, res, next) => {
   try {
     const doc = await Notification.findOneAndUpdate(
@@ -38,6 +48,22 @@ router.post("/:id/read", async (req, res, next) => {
     ).lean();
     if (!doc) return res.status(404).json({ message: "Notification not found" });
     res.json(doc);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete("/:id", denyDemoWrites, async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: "Invalid notification ID" });
+    }
+    const deleted = await Notification.findOneAndDelete({
+      _id: req.params.id,
+      userId: req.user._id,
+    }).lean();
+    if (!deleted) return res.status(404).json({ message: "Notification not found" });
+    res.json({ ok: true });
   } catch (err) {
     next(err);
   }

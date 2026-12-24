@@ -157,7 +157,7 @@ export default function Login() {
             {demoBusy ? <><span className="spinner" /> Opening demo…</> : "Try demo account"}
           </button>
           <p className="muted" style={{ textAlign: "center", marginTop: 6, fontSize: 12 }}>
-            Explores a seeded sample learner — 30 AI calls/day
+            Explores a seeded sample learner — 100 AI calls/day
           </p>
 
           <div style={{ marginTop: 12 }}>

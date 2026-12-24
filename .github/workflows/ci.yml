@@ -16,10 +16,12 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
-      - name: Install Linux native binding for rolldown (npm/cli#4828 workaround)
+      - name: Ensure Linux native binding for rolldown is present (npm/cli#4828 workaround)
         run: |
-          VER=$(node -p "require('./server/node_modules/rolldown/package.json').version")
-          npm --workspace=server install --no-save "@rolldown/binding-linux-x64-gnu@${VER}"
+          if ! node -e "require.resolve('@rolldown/binding-linux-x64-gnu', { paths: ['.', './server'] })" 2>/dev/null; then
+            VER=$(node -p "require(require.resolve('rolldown/package.json', { paths: ['.', './server'] })).version")
+            npm --workspace=server install --no-save "@rolldown/binding-linux-x64-gnu@${VER}"
+          fi
       - run: npm run lint
       - run: npm test
       - run: npm --workspace=client run build

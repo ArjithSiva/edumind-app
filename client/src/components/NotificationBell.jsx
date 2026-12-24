@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
-import { Bell, Check, Loader2 } from "lucide-react";
+import { Bell, Check, Loader2, Trash2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { api, errMsg } from "../api";
 
@@ -27,6 +27,7 @@ export function NotificationBell() {
   const wrapRef = useRef(null);
   const triggerRef = useRef(null);
   const { user } = useAuth();
+  const isDemo = Boolean(user?.isDemo);
   const navigate = useNavigate();
   const [listRef, enableAnimations] = useAutoAnimate({ duration: 160 });
 
@@ -89,6 +90,31 @@ export function NotificationBell() {
     } catch { /* ignore transient */ }
   };
 
+  const clearAll = async () => {
+    if (isDemo) return;
+    setError("");
+    try {
+      await api.delete("/api/notifications");
+      setItems([]);
+      setUnread(0);
+    } catch (e) {
+      setError(errMsg(e, "Could not clear notifications."));
+    }
+  };
+
+  const deleteOne = async (e, id, wasUnread) => {
+    e.stopPropagation();
+    if (isDemo) return;
+    setError("");
+    try {
+      await api.delete(`/api/notifications/${id}`);
+      setItems((prev) => prev.filter((n) => n._id !== id));
+      if (wasUnread) setUnread((u) => Math.max(0, u - 1));
+    } catch (err) {
+      setError(errMsg(err, "Could not delete notification."));
+    }
+  };
+
   return (
     <div ref={wrapRef} style={{ position: "relative" }}>
       <button
@@ -114,11 +140,24 @@ export function NotificationBell() {
         <div id="notif-popover" className="notif-panel" role="region" aria-label="Notification centre">
           <div className="notif-head">
             <strong style={{ fontSize: 13.5 }}>Notifications</strong>
-            {unread > 0 && (
-              <button type="button" className="btn ghost sm" onClick={markAllRead}>
-                <Check size={12} /> Mark all read
-              </button>
-            )}
+            <div className="notif-head-actions">
+              {unread > 0 && (
+                <button type="button" className="btn ghost sm" onClick={markAllRead}>
+                  <Check size={12} /> Mark all read
+                </button>
+              )}
+              {items.length > 0 && (
+                <button
+                  type="button"
+                  className="btn ghost sm notif-clear-btn"
+                  onClick={clearAll}
+                  disabled={isDemo}
+                  title={isDemo ? "Create your own account to clear notifications" : "Clear all notifications"}
+                >
+                  <Trash2 size={12} /> Clear all
+                </button>
+              )}
+            </div>
           </div>
 
           {loading && items.length === 0 ? (
@@ -132,29 +171,40 @@ export function NotificationBell() {
           ) : (
             <div ref={listRef} className="notif-list">
               {items.map((n) => (
-                <button
-                  key={n._id}
-                  type="button"
-                  className={`notif-item ${n.read ? "" : "unread"}`}
-                  onClick={() => {
-                    if (!n.read) markOne(n._id);
-                    if (n.link) {
-                      setOpen(false);
-                      navigate(n.link);
-                    }
-                  }}
-                >
-                  {!n.read && <span className="notif-unread-dot" aria-hidden="true" />}
-                  <div style={{ minWidth: 0, flex: 1, display: "grid", gap: 2 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-                      <span style={{ fontSize: 12.5, fontWeight: n.read ? 500 : 700, overflowWrap: "anywhere" }}>{n.title}</span>
-                      {n.createdAt && (
-                        <small className="muted" style={{ fontSize: 10.5, flex: "none" }}>{formatRelative(n.createdAt)}</small>
-                      )}
+                <div key={n._id} className={`notif-item-row ${n.read ? "" : "unread"}`}>
+                  <button
+                    type="button"
+                    className="notif-item-main"
+                    onClick={() => {
+                      if (!n.read) markOne(n._id);
+                      if (n.link) {
+                        setOpen(false);
+                        navigate(n.link);
+                      }
+                    }}
+                  >
+                    {!n.read && <span className="notif-unread-dot" aria-hidden="true" />}
+                    <div style={{ minWidth: 0, flex: 1, display: "grid", gap: 2 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+                        <span style={{ fontSize: 12.5, fontWeight: n.read ? 500 : 700, overflowWrap: "anywhere" }}>{n.title}</span>
+                        {n.createdAt && (
+                          <small className="muted" style={{ fontSize: 10.5, flex: "none" }}>{formatRelative(n.createdAt)}</small>
+                        )}
+                      </div>
+                      {n.body && <div className="muted" style={{ fontSize: 11.5, lineHeight: 1.45, overflowWrap: "anywhere" }}>{n.body}</div>}
                     </div>
-                    {n.body && <div className="muted" style={{ fontSize: 11.5, lineHeight: 1.45, overflowWrap: "anywhere" }}>{n.body}</div>}
-                  </div>
-                </button>
+                  </button>
+                  <button
+                    type="button"
+                    className="notif-del-btn"
+                    onClick={(e) => deleteOne(e, n._id, !n.read)}
+                    disabled={isDemo}
+                    aria-label="Delete notification"
+                    title={isDemo ? "Create your own account to delete notifications" : "Delete notification"}
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </div>
               ))}
             </div>
           )}

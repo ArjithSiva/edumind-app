@@ -87,15 +87,16 @@ export function ResourceList({ resources, label = "Verify with Online Resources"
           return (
             <a key={r.id || i} href={href} target="_blank" rel="noopener noreferrer" className="resource-item">
               <Icon size={13} />
-              <span style={{ flex: 1, minWidth: 0 }}>
+              <span className="resource-item-text">
                 {r.name || r.title}
                 {r.provider && <span className="muted"> · {r.provider}</span>}
               </span>
               <span
-                className="badge"
+                className="badge resource-item-badge"
                 style={{
                   fontSize: 10,
                   padding: "2px 6px",
+                  flex: "none",
                   background: isVerified ? "var(--brand-soft)" : "var(--surface-2)",
                   color: isVerified ? "var(--brand)" : "var(--muted)",
                   borderColor: isVerified ? "var(--brand-border)" : "var(--line)",
