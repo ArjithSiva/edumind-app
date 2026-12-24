@@ -1,6 +1,9 @@
 import { Router } from "express";
-import { protect } from "../middleware/auth.js";
+import { z } from "zod";
+import { protect, denyDemoWrites } from "../middleware/auth.js";
 import { validateBody } from "../middleware/validate.js";
+import { aiRateLimiter, aiDailyQuota } from "../middleware/aiGuard.js";
+import { completeStructured } from "../services/ai.js";
 import { createFlashcardSchema, reviewFlashcardSchema } from "@edumind/shared/schemas";
 import { Flashcard, NoteArtefact } from "../models/index.js";
 import { computeSm2 } from "../services/flashcards/sm2.js";
@@ -13,6 +16,74 @@ import { recordActivity } from "../services/activity.js";
 
 const router = Router();
 router.use(protect);
+router.use(denyDemoWrites);
+
+const generateSchema = z.object({
+  topic: z.string().trim().min(2).max(160),
+  sourceText: z.string().trim().max(4000).optional(),
+  count: z.coerce.number().int().min(3).max(12).default(6),
+});
+
+const aiFlashcardsOutputSchema = z.object({
+  cards: z.array(
+    z.object({
+      front: z.string().min(1).max(1000),
+      back: z.string().min(1).max(2000),
+    })
+  ).min(1).max(12),
+});
+
+const bulkCreateSchema = z.object({
+  topicId: z.string().trim().max(80).default("general"),
+  cards: z.array(
+    z.object({
+      front: z.string().trim().min(1).max(1000),
+      back: z.string().trim().min(1).max(2000),
+    })
+  ).min(1).max(30),
+});
+
+// Generate preview flashcards with AI (does not auto-save until learner approves)
+router.post("/generate", aiRateLimiter, aiDailyQuota, validateBody(generateSchema), async (req, res, next) => {
+  try {
+    const { topic, sourceText, count } = req.body;
+    const prompt = [
+      `Create ${count} crisp, exam-ready flashcards for the topic "${topic}".`,
+      sourceText ? `Use this study material as context:\n"""\n${sourceText}\n"""` : "",
+      `Return JSON ONLY with shape: { "cards": [{ "front": "short question or prompt", "back": "clear concise answer" }] }.`,
+    ].filter(Boolean).join("\n\n");
+
+    const { data, provider, model } = await completeStructured({
+      prompt,
+      system: "You create concise, accurate spaced-repetition flashcards for students. Return strict JSON only.",
+      feature: "quiz",
+      schema: aiFlashcardsOutputSchema,
+      userId: req.user._id,
+    });
+    res.json({ cards: data.cards, topicId: topic.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40) || "general", provider, model });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Bulk save previewed AI flashcards to the user's deck
+router.post("/bulk", validateBody(bulkCreateSchema), async (req, res, next) => {
+  try {
+    const docs = req.body.cards.map((c) => ({
+      userId: req.user._id,
+      front: c.front,
+      back: c.back,
+      subjectId: "general",
+      topicId: req.body.topicId || "general",
+      sourceKind: "manual",
+      dueAt: new Date(),
+    }));
+    const created = await Flashcard.insertMany(docs);
+    res.status(201).json({ saved: created.length, items: created });
+  } catch (err) {
+    next(err);
+  }
+});
 
 // Paginated list of flashcards (compound cursor on dueAt + _id)
 router.get("/", async (req, res, next) => {

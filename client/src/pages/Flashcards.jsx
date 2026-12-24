@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Layers, Plus, RotateCw, Trash2, CheckCircle2 } from "lucide-react";
+import { Layers, Plus, RotateCw, Trash2, CheckCircle2, Sparkles, Share2 } from "lucide-react";
 import { api, errMsg } from "../api";
+import { useAuth } from "../context/AuthContext";
 import { Banner, Empty, Page, Skeleton } from "../components/ui";
 import { ReadAloudButton } from "../components/ReadAloudButton";
 import { TextField } from "../components/TextField";
@@ -13,17 +14,24 @@ const RATINGS = [
 ];
 
 export default function Flashcards() {
+  const { user } = useAuth();
+  const isDemo = Boolean(user?.isDemo);
   const [due, setDue] = useState([]);
   const [all, setAll] = useState([]);
   const [nextCursor, setNextCursor] = useState(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [flipped, setFlipped] = useState(false);
   const [front, setFront] = useState("");
   const [back, setBack] = useState("");
   const [topicId, setTopicId] = useState("general");
   const [saving, setSaving] = useState(false);
+  const [aiTopic, setAiTopic] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiPreview, setAiPreview] = useState(null); // { topicId, cards }
+  const [shareBusy, setShareBusy] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -107,12 +115,66 @@ export default function Flashcards() {
     }
   };
 
+  const handleGenerateAi = async (e) => {
+    e.preventDefault();
+    if (!aiTopic.trim() || aiBusy || isDemo) return;
+    setAiBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const { data } = await api.post("/api/flashcards/generate", { topic: aiTopic.trim(), count: 6 });
+      setAiPreview({ topicId: data.topicId || "general", cards: data.cards || [] });
+    } catch (err) {
+      setError(errMsg(err, "Could not generate flashcards."));
+    } finally {
+      setAiBusy(false);
+    }
+  };
+
+  const handleSaveAiPreview = async () => {
+    if (!aiPreview?.cards?.length || saving) return;
+    setSaving(true);
+    setError("");
+    try {
+      const { data } = await api.post("/api/flashcards/bulk", {
+        topicId: aiPreview.topicId,
+        cards: aiPreview.cards,
+      });
+      setNotice(`Saved ${data.saved} AI-generated flashcards to your deck.`);
+      setAiPreview(null);
+      setAiTopic("");
+      await load();
+    } catch (err) {
+      setError(errMsg(err, "Could not save generated cards."));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleShareDeck = async () => {
+    if (!all.length || shareBusy || isDemo) return;
+    setShareBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const { data } = await api.post("/api/share/deck", { title: "My EduMind Flashcard Deck" });
+      const url = `${window.location.origin}/share/deck/${data.slug}`;
+      await navigator.clipboard?.writeText(url).catch(() => {});
+      setNotice(`Shareable deck link ready: ${url}`);
+    } catch (err) {
+      setError(errMsg(err, "Could not create shareable deck link."));
+    } finally {
+      setShareBusy(false);
+    }
+  };
+
   if (loading) return <Page><Skeleton rows={5} /></Page>;
 
   return (
     <Page>
     <div className="stack">
       {error && <Banner kind="error">{error}</Banner>}
+      {notice && <Banner kind="success">{notice}</Banner>}
 
       <section className="card pad">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
@@ -204,7 +266,60 @@ export default function Flashcards() {
       </section>
 
       <section className="card pad">
-        <h3 style={{ margin: "0 0 12px", fontSize: 16 }}>Your Deck ({all.length})</h3>
+        <h3 style={{ margin: "0 0 12px", display: "flex", alignItems: "center", gap: 8, fontSize: 16 }}>
+          <Sparkles size={16} /> Generate flashcards with AI
+        </h3>
+        <form onSubmit={handleGenerateAi} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <TextField
+            className="input"
+            style={{ flex: "1 1 220px" }}
+            placeholder="Topic (e.g. SQL Joins, Binary Search Trees)"
+            value={aiTopic}
+            onChange={(e) => setAiTopic(e.target.value)}
+            disabled={isDemo || aiBusy}
+          />
+          <button type="submit" className="btn primary" disabled={isDemo || aiBusy || aiTopic.trim().length < 2}>
+            {aiBusy ? "Generating…" : "Generate"}
+          </button>
+        </form>
+        {isDemo && <p className="muted" style={{ fontSize: 12, margin: "8px 0 0" }}>Create your own account to generate and save AI flashcards.</p>}
+        {aiPreview && (
+          <div className="stack" style={{ gap: 8, marginTop: 12 }}>
+            {aiPreview.cards.map((c, idx) => (
+              <div key={idx} style={{ padding: "10px 12px", border: "1px solid var(--border)", borderRadius: 10, display: "flex", justifyContent: "space-between", gap: 10 }}>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontWeight: 600, fontSize: 13.5 }}>{c.front}</div>
+                  <div className="muted" style={{ fontSize: 12.5 }}>{c.back}</div>
+                </div>
+                <button
+                  type="button"
+                  className="btn ghost sm"
+                  aria-label="Remove card from preview"
+                  onClick={() => setAiPreview((p) => ({ ...p, cards: p.cards.filter((_, i) => i !== idx) }))}
+                >
+                  <Trash2 size={13} />
+                </button>
+              </div>
+            ))}
+            <div className="row" style={{ gap: 8, justifyContent: "flex-end" }}>
+              <button type="button" className="btn ghost sm" onClick={() => setAiPreview(null)}>Discard</button>
+              <button type="button" className="btn primary sm" disabled={saving || !aiPreview.cards.length} onClick={handleSaveAiPreview}>
+                {saving ? "Saving…" : `Save ${aiPreview.cards.length} to deck`}
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <section className="card pad">
+        <div className="row wrap" style={{ justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 12 }}>
+          <h3 style={{ margin: 0, fontSize: 16 }}>Your Deck ({all.length})</h3>
+          {all.length > 0 && !isDemo && (
+            <button type="button" className="btn outline sm" disabled={shareBusy} onClick={handleShareDeck}>
+              <Share2 size={13} /> {shareBusy ? "Creating link…" : "Share Deck"}
+            </button>
+          )}
+        </div>
         {all.length === 0 ? (
           <Empty title="No flashcards yet" body="Add cards above or import them from Smart Notes." />
         ) : (

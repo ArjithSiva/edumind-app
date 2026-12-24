@@ -816,6 +816,28 @@ const flashcardSchema = new Schema(
 flashcardSchema.index({ userId: 1, dueAt: 1 });
 flashcardSchema.index({ userId: 1, topicId: 1 });
 
+/* ----------------------------------------------------------- SharedDeck */
+const sharedDeckSchema = new Schema(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    slug: { type: String, required: true, unique: true, trim: true },
+    title: { type: String, required: true, trim: true, maxlength: 120 },
+    topicId: { type: String, default: "general", maxlength: 80 },
+    cards: {
+      type: [
+        {
+          front: { type: String, required: true, maxlength: 1000 },
+          back: { type: String, required: true, maxlength: 2000 },
+          _id: false,
+        },
+      ],
+      default: [],
+    },
+    enabled: { type: Boolean, default: true },
+  },
+  { timestamps: true }
+);
+
 /* ------------------------------------------------------- Notification (7.10) */
 const notificationSchema = new Schema({
   userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
@@ -870,6 +892,7 @@ classroomMemberSchema.index({ studentId: 1 });
 
 export const ChatSessionMeta = model("ChatSessionMeta", chatSessionMetaSchema);
 export const Flashcard = model("Flashcard", flashcardSchema);
+export const SharedDeck = model("SharedDeck", sharedDeckSchema);
 export const Notification = model("Notification", notificationSchema);
 export const PushSubscription = model("PushSubscription", pushSubscriptionSchema);
 export const Classroom = model("Classroom", classroomSchema);

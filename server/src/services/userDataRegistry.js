@@ -37,6 +37,7 @@ import {
   GroupReply,
   ChatSessionMeta,
   Flashcard,
+  SharedDeck,
   Notification,
   PushSubscription,
   Classroom,
@@ -317,6 +318,11 @@ export const userDataRegistry = [
     name: "Flashcard",
     export: (userId) => Flashcard.find({ userId }).lean(),
     erase: (userId) => Flashcard.deleteMany({ userId }),
+  },
+  {
+    name: "SharedDeck",
+    export: (userId) => SharedDeck.find({ userId }).lean(),
+    erase: (userId) => SharedDeck.deleteMany({ userId }),
   },
   {
     name: "Notification",

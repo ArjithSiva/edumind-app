@@ -21,6 +21,7 @@ const Notes = lazy(() => import("./pages/Notes"));
 const Flashcards = lazy(() => import("./pages/Flashcards"));
 const Ops = lazy(() => import("./pages/Ops"));
 const ShareCard = lazy(() => import("./pages/ShareCard"));
+const ShareDeck = lazy(() => import("./pages/ShareDeck"));
 const Me = lazy(() => import("./pages/Me"));
 const About = lazy(() => import("./pages/About"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
@@ -88,6 +89,7 @@ export default function App() {
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/verify-email" element={<VerifyEmail />} />
             <Route path="/share/:slug" element={<ShareCard />} />
+            <Route path="/share/deck/:slug" element={<ShareDeck />} />
             <Route path="/onboarding" element={<RequireAuth><Onboarding /></RequireAuth>} />
 
             <Route element={<RequireAuth><Layout /></RequireAuth>}>

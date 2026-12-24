@@ -1,6 +1,7 @@
 import { lazy, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Settings, Info, Activity, Download, LogOut, Flame, Compass } from "lucide-react";
+import { Settings, Info, Activity, Download, LogOut, Flame, Compass, Share2, Copy } from "lucide-react";
+import { api, errMsg } from "../api";
 import HubLayout from "../components/HubLayout";
 import { RubberSegment } from "../components/RubberSegment";
 import { AppUpdateButton } from "../components/AppUpdateButton";
@@ -49,11 +50,43 @@ function Insights() {
 const PANELS = { insights: Insights, career: Career, friends: Friends, groups: Groups };
 
 export default function Me() {
-  const { user, logout } = useAuth();
+  const { user, logout, setUser } = useAuth();
   const navigate = useNavigate();
   const pwa = usePwaInstall();
   const [iosOpen, setIosOpen] = useState(false);
+  const [shareBusy, setShareBusy] = useState(false);
+  const [shareMsg, setShareMsg] = useState("");
   const initials = (user?.name || "S").split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+  const shareUrl = user?.shareCard?.enabled && user?.shareCard?.slug
+    ? `${window.location.origin}/share/${user.shareCard.slug}`
+    : "";
+
+  const toggleShare = async () => {
+    if (user?.isDemo || shareBusy) return;
+    setShareBusy(true);
+    setShareMsg("");
+    try {
+      const { data } = await api.post("/api/share/toggle", { enabled: !user?.shareCard?.enabled });
+      setUser({ ...user, shareCard: data });
+      setShareMsg(data.enabled ? "Public progress card enabled." : "Public progress card disabled.");
+    } catch (e) {
+      setShareMsg(errMsg(e, "Could not update share card."));
+    } finally {
+      setShareBusy(false);
+    }
+  };
+
+  const copyShare = async () => {
+    if (!shareUrl) return;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `${user?.name || "My"} EduMind AI progress`, url: shareUrl });
+      } else {
+        await navigator.clipboard?.writeText(shareUrl);
+        setShareMsg("Share link copied.");
+      }
+    } catch { /* user cancelled share */ }
+  };
 
   return (
     <div>
@@ -85,6 +118,55 @@ export default function Me() {
           </button>
         </div>
       </div>
+
+      <div
+        className="card pad"
+        style={{
+          marginTop: 12,
+          marginBottom: 12,
+          background: "linear-gradient(135deg, var(--navy) 0%, var(--brand) 100%)",
+          color: "#ffffff",
+          borderColor: "transparent",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 12,
+          flexWrap: "wrap",
+        }}
+      >
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontWeight: 700, fontSize: 14.5, display: "flex", alignItems: "center", gap: 6 }}>
+            <Share2 size={14} /> Progress Share Card
+          </div>
+          <small style={{ color: "rgba(255,255,255,0.82)", display: "block", marginTop: 2 }}>
+            {shareUrl ? "Public read-only link active (name, avatar, streak & level only)." : "Share your streak and level with a clean public link."}
+          </small>
+          {shareMsg && <small style={{ color: "#ffffff", display: "block", marginTop: 4 }}>{shareMsg}</small>}
+        </div>
+        <div className="row wrap" style={{ gap: 8 }}>
+          {shareUrl && (
+            <>
+              <button type="button" className="btn sm" style={{ background: "rgba(255,255,255,0.18)", color: "#fff", border: "1px solid rgba(255,255,255,0.28)" }} onClick={copyShare}>
+                <Copy size={13} /> Copy / Share
+              </button>
+              <Link to={`/share/${user.shareCard.slug}`} className="btn sm" style={{ background: "#fff", color: "var(--navy)" }}>
+                Preview
+              </Link>
+            </>
+          )}
+          <button
+            type="button"
+            className="btn sm"
+            style={{ background: "rgba(255,255,255,0.14)", color: "#fff", border: "1px solid rgba(255,255,255,0.3)" }}
+            disabled={shareBusy || Boolean(user?.isDemo)}
+            onClick={toggleShare}
+            title={user?.isDemo ? "Create your own account to share a progress card" : undefined}
+          >
+            {user?.shareCard?.enabled ? "Disable" : "Enable link"}
+          </button>
+        </div>
+      </div>
+
       <HubLayout hub={HUBS.me} panels={PANELS} />
       <IosInstallDialog open={iosOpen} onClose={() => setIosOpen(false)} />
     </div>

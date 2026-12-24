@@ -4,6 +4,7 @@ import { m, AnimatePresence } from "motion/react";
 import { HelpCircle, Sparkles, RotateCcw, ArrowRight, CalendarPlus, Bookmark, BookmarkCheck } from "lucide-react";
 import { api, errMsg } from "../api";
 import { useAuth } from "../context/AuthContext";
+import { AskGroupButton } from "../components/AskGroupButton";
 import { Page, Card, Banner, Empty, Markdown, timeAgo, scoreColor } from "../components/ui";
 import { describeRef } from "@edumind/shared/catalog";
 import { ModelPicker } from "../components/ModelPicker";
@@ -328,6 +329,12 @@ export default function Quiz() {
                             {r.explanation}
                           </p>
                         )}
+                        <div style={{ marginTop: 8 }}>
+                          <AskGroupButton
+                            title={`Quiz question: ${String(r.q || "").slice(0, 100)}`}
+                            body={`${r.q || ""}\n\nCorrect answer: ${r.correctAnswer || r.answer || ""}${r.explanation ? `\n\nExplanation: ${r.explanation}` : ""}`}
+                          />
+                        </div>
                       </div>
                     );
                   })}

@@ -6,6 +6,7 @@ import {
   Mic, MicOff, Volume2, VolumeX, Headphones, SlidersHorizontal, X,
 } from "lucide-react";
 import { api, apiUrl, errMsg } from "../api";
+import { AskGroupButton } from "../components/AskGroupButton";
 import { useAuth } from "../context/AuthContext";
 import { useModels } from "../context/ModelsContext";
 import { useOnlineStatus } from "../hooks/useOnlineStatus";
@@ -645,6 +646,14 @@ export default function Tutor() {
                                         <Icon size={12} fill={msg.feedback === value ? "currentColor" : "none"} />
                                       </button>
                                     ))}
+                                    {msg.content && (
+                                      <AskGroupButton
+                                        title={`Tutor answer: ${msg.content.slice(0, 90)}`}
+                                        body={msg.content.slice(0, 1800)}
+                                        kind="resource"
+                                        label="Group"
+                                      />
+                                    )}
                                     {isLastAssistant && (
                                       <button
                                         type="button"
