@@ -1973,6 +1973,16 @@ dialog::backdrop {
 .notif-clear-btn:hover:not(:disabled) {
   color: var(--red);
 }
+.notif-action-error {
+  margin-bottom: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--red);
+  background: var(--red-soft);
+  color: var(--red);
+  font-size: 12px;
+  line-height: 1.4;
+}
 .notif-list {
   display: grid;
   gap: 8px;
@@ -1989,7 +1999,7 @@ dialog::backdrop {
   color: var(--text);
   display: flex;
   align-items: flex-start;
-  gap: 4px;
+  gap: 8px;
   transition: background-color 0.14s, border-color 0.14s;
   min-width: 0;
 }
@@ -2003,7 +2013,7 @@ dialog::backdrop {
   flex: 1 1 0;
   min-width: 0;
   text-align: left;
-  padding: 10px 4px 10px 12px;
+  padding: 10px 2px 10px 12px;
   background: transparent;
   border: 0;
   color: inherit;
@@ -2013,12 +2023,12 @@ dialog::backdrop {
   gap: 10px;
 }
 .notif-del-btn {
-  flex: 0 0 30px;
-  width: 30px;
-  height: 30px;
-  min-width: 30px;
-  min-height: 30px;
-  margin: 6px 6px 0 0;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  margin: 4px 4px 0 0;
   padding: 0;
   border: 0;
   border-radius: 8px;
@@ -2911,23 +2921,6 @@ html[data-high-contrast="true"] .themed-dropdown-menu {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-  }
-  .hub-action-badge {
-    position: absolute;
-    top: -4px;
-    right: -4px;
-    min-width: 16px;
-    height: 16px;
-    padding: 0 4px;
-    border-radius: 999px;
-    background: var(--brand);
-    color: #fff;
-    font-size: 9.5px;
-    font-weight: 700;
-    line-height: 16px;
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-    pointer-events: none;
   }
   .tutor-composer {
     flex: 0 0 auto;

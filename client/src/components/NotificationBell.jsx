@@ -18,12 +18,36 @@ function formatRelative(iso) {
   return `${days}d ago`;
 }
 
+const LEGACY_LINK_MAP = {
+  "/doubts": "/tutor?tab=chat",
+  "/classroom": "/me?tab=insights",
+  "/career": "/me?tab=career",
+  "/groups": "/me?tab=groups",
+  "/friends": "/me?tab=friends",
+  "/planner": "/?tab=planner",
+  "/assignments": "/?tab=assignments",
+};
+
+function normalizeNotifLink(raw) {
+  if (!raw || typeof raw !== "string") return "";
+  const trimmed = raw.trim();
+  if (!trimmed || /^https?:/i.test(trimmed) || trimmed.startsWith("//")) return "";
+  const withSlash = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+  const [pathOnly, search = ""] = withSlash.split("?");
+  const normalizedPath = pathOnly.replace(/\/+$/, "") || "/";
+  if (LEGACY_LINK_MAP[normalizedPath]) return LEGACY_LINK_MAP[normalizedPath];
+  if (normalizedPath.startsWith("/groups/")) return "/me?tab=groups";
+  if (normalizedPath.startsWith("/friends/")) return "/me?tab=friends";
+  return search ? `${normalizedPath}?${search}` : normalizedPath;
+}
+
 export function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState([]);
   const [unread, setUnread] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
   const wrapRef = useRef(null);
   const triggerRef = useRef(null);
   const { user } = useAuth();
@@ -38,6 +62,7 @@ export function NotificationBell() {
   const load = async () => {
     setLoading(true);
     setError("");
+    setActionError("");
     try {
       const { data } = await api.get("/api/notifications?limit=12");
       setItems(data.items || []);
@@ -75,6 +100,7 @@ export function NotificationBell() {
   }, [open]);
 
   const markAllRead = async () => {
+    setActionError("");
     try {
       await api.post("/api/notifications/read-all");
       setItems((prev) => prev.map((n) => ({ ...n, read: true })));
@@ -83,35 +109,44 @@ export function NotificationBell() {
   };
 
   const markOne = async (id) => {
+    if (!id) return;
     try {
       await api.post(`/api/notifications/${id}/read`);
-      setItems((prev) => prev.map((n) => (n._id === id ? { ...n, read: true } : n)));
+      setItems((prev) => prev.map((n) => ((n._id || n.id) === id ? { ...n, read: true } : n)));
       setUnread((u) => Math.max(0, u - 1));
     } catch { /* ignore transient */ }
   };
 
-  const clearAll = async () => {
+  const handleClearAll = async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
     if (isDemo) return;
-    setError("");
+    setActionError("");
     try {
       await api.delete("/api/notifications");
       setItems([]);
       setUnread(0);
-    } catch (e) {
-      setError(errMsg(e, "Could not clear notifications."));
+    } catch (err) {
+      setActionError(errMsg(err, "Could not clear notifications."));
     }
   };
 
-  const deleteOne = async (e, id, wasUnread) => {
+  const handleDelete = async (e, notif) => {
+    e.preventDefault();
     e.stopPropagation();
     if (isDemo) return;
-    setError("");
+    const id = notif._id || notif.id;
+    if (!id) {
+      setActionError("Could not delete notification: missing ID.");
+      return;
+    }
+    setActionError("");
     try {
       await api.delete(`/api/notifications/${id}`);
-      setItems((prev) => prev.filter((n) => n._id !== id));
-      if (wasUnread) setUnread((u) => Math.max(0, u - 1));
+      setItems((prev) => prev.filter((n) => (n._id || n.id) !== id));
+      if (!notif.read) setUnread((u) => Math.max(0, u - 1));
     } catch (err) {
-      setError(errMsg(err, "Could not delete notification."));
+      setActionError(errMsg(err, "Could not delete notification."));
     }
   };
 
@@ -150,7 +185,9 @@ export function NotificationBell() {
                 <button
                   type="button"
                   className="btn ghost sm notif-clear-btn"
-                  onClick={clearAll}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onClick={handleClearAll}
                   disabled={isDemo}
                   title={isDemo ? "Create your own account to clear notifications" : "Clear all notifications"}
                 >
@@ -159,6 +196,12 @@ export function NotificationBell() {
               )}
             </div>
           </div>
+
+          {actionError && (
+            <div className="notif-action-error" role="alert">
+              {actionError}
+            </div>
+          )}
 
           {loading && items.length === 0 ? (
             <div className="notif-empty" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
@@ -170,42 +213,48 @@ export function NotificationBell() {
             <div className="notif-empty">You&apos;re all caught up.</div>
           ) : (
             <div ref={listRef} className="notif-list">
-              {items.map((n) => (
-                <div key={n._id} className={`notif-item-row ${n.read ? "" : "unread"}`}>
-                  <button
-                    type="button"
-                    className="notif-item-main"
-                    onClick={() => {
-                      if (!n.read) markOne(n._id);
-                      if (n.link) {
-                        setOpen(false);
-                        navigate(n.link);
-                      }
-                    }}
-                  >
-                    {!n.read && <span className="notif-unread-dot" aria-hidden="true" />}
-                    <div style={{ minWidth: 0, flex: 1, display: "grid", gap: 2 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-                        <span style={{ fontSize: 12.5, fontWeight: n.read ? 500 : 700, overflowWrap: "anywhere" }}>{n.title}</span>
-                        {n.createdAt && (
-                          <small className="muted" style={{ fontSize: 10.5, flex: "none" }}>{formatRelative(n.createdAt)}</small>
-                        )}
+              {items.map((n) => {
+                const id = n._id || n.id;
+                const safeLink = normalizeNotifLink(n.link || n.href);
+                return (
+                  <div key={id} className={`notif-item-row ${n.read ? "" : "unread"}`}>
+                    <button
+                      type="button"
+                      className="notif-item-main"
+                      onClick={() => {
+                        if (!n.read) markOne(id);
+                        if (safeLink) {
+                          setOpen(false);
+                          navigate(safeLink);
+                        }
+                      }}
+                    >
+                      {!n.read && <span className="notif-unread-dot" aria-hidden="true" />}
+                      <div style={{ minWidth: 0, flex: 1, display: "grid", gap: 2 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+                          <span style={{ fontSize: 12.5, fontWeight: n.read ? 500 : 700, overflowWrap: "anywhere" }}>{n.title}</span>
+                          {n.createdAt && (
+                            <small className="muted" style={{ fontSize: 10.5, flex: "none" }}>{formatRelative(n.createdAt)}</small>
+                          )}
+                        </div>
+                        {n.body && <div className="muted" style={{ fontSize: 11.5, lineHeight: 1.45, overflowWrap: "anywhere" }}>{n.body}</div>}
                       </div>
-                      {n.body && <div className="muted" style={{ fontSize: 11.5, lineHeight: 1.45, overflowWrap: "anywhere" }}>{n.body}</div>}
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    className="notif-del-btn"
-                    onClick={(e) => deleteOne(e, n._id, !n.read)}
-                    disabled={isDemo}
-                    aria-label="Delete notification"
-                    title={isDemo ? "Create your own account to delete notifications" : "Delete notification"}
-                  >
-                    <Trash2 size={13} />
-                  </button>
-                </div>
-              ))}
+                    </button>
+                    <button
+                      type="button"
+                      className="notif-del-btn"
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onMouseDown={(e) => e.stopPropagation()}
+                      onClick={(e) => handleDelete(e, n)}
+                      disabled={isDemo}
+                      aria-label="Delete notification"
+                      title={isDemo ? "Create your own account to delete notifications" : "Delete notification"}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>

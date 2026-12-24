@@ -40,6 +40,13 @@ describe("API core & OpenAPI contract (Phase 9)", () => {
     expect(res.status).toBe(401);
   });
 
+  it("mounts DELETE /api/notifications routes (401 unauth, not 404)", async () => {
+    const clearRes = await request(app).delete("/api/notifications");
+    expect(clearRes.status).toBe(401);
+    const oneRes = await request(app).delete("/api/notifications/507f1f77bcf86cd799439011");
+    expect(oneRes.status).toBe(401);
+  });
+
   it("returns 404 JSON on unknown API routes", async () => {
     const res = await request(app).get("/api/does-not-exist-xyz");
     expect(res.status).toBe(404);

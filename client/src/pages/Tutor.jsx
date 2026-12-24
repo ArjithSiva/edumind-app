@@ -706,9 +706,6 @@ export default function Tutor() {
                   title="Previous chats"
                 >
                   <MessageSquare size={15} />
-                  {sessions.length > 0 && (
-                    <span className="hub-action-badge">{sessions.length > 99 ? "99+" : sessions.length}</span>
-                  )}
                 </button>
                 <button
                   type="button"
