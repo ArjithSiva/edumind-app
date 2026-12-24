@@ -19,6 +19,15 @@ const RATINGS = [
   { label: "Easy", quality: 5, tone: "ghost" },
 ];
 
+const AI_TOPIC_SUGGESTIONS = [
+  "SQL Joins",
+  "Binary Search Trees",
+  "Big-O & Recursion",
+  "HTTP & REST",
+  "Operating System Threads",
+  "Normalization (3NF)",
+];
+
 export default function Flashcards() {
   const { user } = useAuth();
   const isDemo = Boolean(user?.isDemo);
@@ -150,7 +159,7 @@ export default function Flashcards() {
 
   const handleGenerateAi = async (e) => {
     e.preventDefault();
-    if (!aiTopic.trim() || aiBusy || isDemo) return;
+    if (!aiTopic.trim() || aiBusy) return;
     setAiBusy(true);
     setError("");
     setNotice("");
@@ -165,7 +174,7 @@ export default function Flashcards() {
   };
 
   const handleSaveAiPreview = async () => {
-    if (!aiPreview?.cards?.length || saving) return;
+    if (!aiPreview?.cards?.length || saving || isDemo) return;
     setSaving(true);
     setError("");
     try {
@@ -266,7 +275,7 @@ export default function Flashcards() {
         <h3 style={{ margin: "0 0 12px", display: "flex", alignItems: "center", gap: 8, fontSize: 16 }}>
           <Plus size={16} /> Add Flashcard
         </h3>
-        <form onSubmit={handleCreate} style={{ display: "grid", gap: 10 }}>
+        <form onSubmit={handleCreate} className="fc-form">
           <TextField
             className="input"
             placeholder="Front (question or term)"
@@ -275,26 +284,32 @@ export default function Flashcards() {
             required
           />
           <textarea
-            className="input"
-            rows={2}
-            style={{ minHeight: 74, padding: "10px 16px 14px 12px", resize: "vertical" }}
+            className="input fc-textarea"
+            rows={3}
             placeholder="Back (answer or explanation)"
             value={back}
             onChange={(e) => setBack(e.target.value)}
             required
           />
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <TextField
-              className="input"
-              style={{ maxWidth: 220 }}
-              placeholder="Topic tag (e.g. recursion)"
-              value={topicId}
-              onChange={(e) => setTopicId(e.target.value)}
-            />
-            <button type="submit" className="btn primary" disabled={saving}>
+          <div className="fc-inline-row">
+            <div className="fc-topic-field">
+              <TextField
+                className="input"
+                placeholder="Topic tag (e.g. recursion)"
+                aria-label="Topic tag"
+                value={topicId}
+                onChange={(e) => setTopicId(e.target.value)}
+              />
+            </div>
+            <button type="submit" className="btn primary" disabled={saving || isDemo}>
               {saving ? "Saving…" : "Create Card"}
             </button>
           </div>
+          {isDemo && (
+            <p className="muted" style={{ fontSize: 12, margin: 0 }}>
+              Demo mode is read-only for saved decks. Create your own account to save new flashcards.
+            </p>
+          )}
         </form>
       </section>
 
@@ -302,25 +317,44 @@ export default function Flashcards() {
         <h3 style={{ margin: "0 0 12px", display: "flex", alignItems: "center", gap: 8, fontSize: 16 }}>
           <Sparkles size={16} /> Generate flashcards with AI
         </h3>
-        <form onSubmit={handleGenerateAi} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <TextField
-            className="input"
-            style={{ flex: "1 1 220px" }}
-            placeholder="Topic (e.g. SQL Joins, Binary Search Trees)"
-            value={aiTopic}
-            onChange={(e) => setAiTopic(e.target.value)}
-            disabled={isDemo || aiBusy}
-          />
-          <button type="submit" className="btn primary" disabled={isDemo || aiBusy || aiTopic.trim().length < 2}>
+        <form onSubmit={handleGenerateAi} className="fc-inline-row">
+          <div className="fc-ai-topic-field">
+            <TextField
+              className="input"
+              placeholder="Topic (e.g. SQL Joins, Binary Search Trees)"
+              aria-label="AI flashcard topic"
+              value={aiTopic}
+              onChange={(e) => setAiTopic(e.target.value)}
+              disabled={aiBusy}
+            />
+          </div>
+          <button type="submit" className="btn primary" disabled={aiBusy || aiTopic.trim().length < 2}>
             {aiBusy ? "Generating…" : "Generate"}
           </button>
         </form>
-        {isDemo && <p className="muted" style={{ fontSize: 12, margin: "8px 0 0" }}>Create your own account to generate and save AI flashcards.</p>}
+        <div className="fc-chips" role="group" aria-label="Suggested AI flashcard topics">
+          {AI_TOPIC_SUGGESTIONS.map((topic) => (
+            <button
+              key={topic}
+              type="button"
+              className={`chip fc-chip${aiTopic.trim().toLowerCase() === topic.toLowerCase() ? " on" : ""}`}
+              onClick={() => setAiTopic(topic)}
+              disabled={aiBusy}
+            >
+              {topic}
+            </button>
+          ))}
+        </div>
+        {isDemo && (
+          <p className="muted" style={{ fontSize: 12, margin: "8px 0 0" }}>
+            Preview AI-generated flashcards here in demo mode. Create your own account to save them to a deck.
+          </p>
+        )}
         {aiPreview && (
           <div className="stack" style={{ gap: 8, marginTop: 12 }}>
             {aiPreview.cards.map((c, idx) => (
-              <div key={idx} style={{ padding: "10px 12px", border: "1px solid var(--border)", borderRadius: 10, display: "flex", justifyContent: "space-between", gap: 10 }}>
-                <div style={{ minWidth: 0 }}>
+              <div key={idx} className="fc-preview-card">
+                <div>
                   <div style={{ fontWeight: 600, fontSize: 13.5 }}>{c.front}</div>
                   <div className="muted" style={{ fontSize: 12.5 }}>{c.back}</div>
                 </div>
@@ -334,9 +368,20 @@ export default function Flashcards() {
                 </button>
               </div>
             ))}
-            <div className="row" style={{ gap: 8, justifyContent: "flex-end" }}>
+            <div className="row wrap" style={{ gap: 8, justifyContent: "flex-end", alignItems: "center" }}>
+              {isDemo && (
+                <small className="muted" style={{ marginRight: "auto", fontSize: 12 }}>
+                  Demo preview only — saving requires your own account.
+                </small>
+              )}
               <button type="button" className="btn ghost sm" onClick={() => setAiPreview(null)}>Discard</button>
-              <button type="button" className="btn primary sm" disabled={saving || !aiPreview.cards.length} onClick={handleSaveAiPreview}>
+              <button
+                type="button"
+                className="btn primary sm"
+                disabled={saving || isDemo || !aiPreview.cards.length}
+                onClick={handleSaveAiPreview}
+                title={isDemo ? "Create your own account to save flashcards" : undefined}
+              >
                 {saving ? "Saving…" : `Save ${aiPreview.cards.length} to deck`}
               </button>
             </div>
@@ -358,8 +403,8 @@ export default function Flashcards() {
         ) : (
           <div style={{ display: "grid", gap: 8 }}>
             {all.map((c) => (
-              <div key={c._id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "10px 12px", border: "1px solid var(--border)", borderRadius: 10 }}>
-                <div style={{ minWidth: 0 }}>
+              <div key={c._id} className="fc-deck-item">
+                <div>
                   <div style={{ fontWeight: 600, fontSize: 14 }}>{c.front}</div>
                   <div className="muted" style={{ fontSize: 12 }}>
                     {c.topicId} · interval {c.interval}d · due {new Date(c.dueAt).toLocaleDateString()}

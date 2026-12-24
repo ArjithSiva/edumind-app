@@ -327,6 +327,7 @@ export default function Layout() {
         {offline && (
           <div
             role="status"
+            className="no-print"
             style={{
               margin: "0 auto 10px",
               width: "fit-content",

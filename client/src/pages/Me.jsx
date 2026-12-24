@@ -90,6 +90,10 @@ export default function Me() {
 
   return (
     <div>
+      <div className="print-only print-report-meta">
+        <strong>EduMind AI — Study Report</strong>
+        <span>Printed {new Date().toLocaleDateString()}</span>
+      </div>
       <div className="card pad me-head">
         <div className="me-who">
           <span className="avatar" style={user?.avatarColor ? { background: user.avatarColor } : undefined}>
@@ -120,7 +124,7 @@ export default function Me() {
       </div>
 
       <div
-        className="card pad"
+        className="card pad no-print"
         style={{
           marginTop: 12,
           marginBottom: 12,

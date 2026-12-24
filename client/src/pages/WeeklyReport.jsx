@@ -37,6 +37,10 @@ export default function WeeklyReport() {
   return (
     <Page>
     <div className="print-report">
+      <div className="print-only print-report-meta">
+        <strong>EduMind AI — Weekly Learning Report</strong>
+        <span>Period ending {report.periodEndDay} · Level {report.level}</span>
+      </div>
       <div className="card pad" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
         <div>
           <h2 style={{ margin: 0, display: "flex", alignItems: "center", gap: 8, fontSize: 18 }}>

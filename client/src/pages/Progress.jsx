@@ -205,7 +205,7 @@ export default function Progress() {
                   </span>
                 </div>
               ))}
-              <Link to="/tutor" className="btn ghost full" style={{ marginTop: 6 }}>
+              <Link to="/tutor" className="btn ghost full no-print" style={{ marginTop: 6 }}>
                 Work through these with the tutor
               </Link>
             </Card>

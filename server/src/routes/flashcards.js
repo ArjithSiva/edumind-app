@@ -16,7 +16,6 @@ import { recordActivity } from "../services/activity.js";
 
 const router = Router();
 router.use(protect);
-router.use(denyDemoWrites);
 
 const generateSchema = z.object({
   topic: z.string().trim().min(2).max(160),
@@ -43,7 +42,7 @@ const bulkCreateSchema = z.object({
   ).min(1).max(30),
 });
 
-// Generate preview flashcards with AI (does not auto-save until learner approves)
+// Generate preview flashcards with AI (does not persist to DB until learner saves; allowed for demo preview with demo daily quota)
 router.post("/generate", aiRateLimiter, aiDailyQuota, validateBody(generateSchema), async (req, res, next) => {
   try {
     const { topic, sourceText, count } = req.body;
@@ -65,6 +64,9 @@ router.post("/generate", aiRateLimiter, aiDailyQuota, validateBody(generateSchem
     next(err);
   }
 });
+
+// All persistent flashcard writes below are blocked for the shared demo account.
+router.use(denyDemoWrites);
 
 // Bulk save previewed AI flashcards to the user's deck
 router.post("/bulk", validateBody(bulkCreateSchema), async (req, res, next) => {
