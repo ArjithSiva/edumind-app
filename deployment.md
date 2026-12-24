@@ -147,6 +147,16 @@ Rate limiting uses Upstash Redis when `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDI
 - `/api/career`, `/api/doubts`, `/api/classroom`, `/api/jobs` and `/api/quiz/bank` no longer exist. Their saved data stays in MongoDB and is still exported and erased with the account.
 - After deploying, on the phone: Me → Update app, then check a text box (no key / card / location bar), a friend request notification, pinning a chat and moving a task.
 
+## Phase 4 release check (Web Push, Splash, Cron & Offline Study Mode)
+
+1. Optional Vercel (server) environment variables:
+   - `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (generate with `npx web-push generate-vapid-keys`).
+   - `CRON_SECRET` (generate with `openssl rand -hex 24`) to protect `/api/cron/daily` (daily due-task push reminders, streak-saver nudge, and expired ephemeral demo cleanup).
+   - `AI_PROVIDER_TIMEOUT_MS` (optional, default `9000` ms per attempt for fast provider failover).
+2. `server/vercel.json` runs `/api/cron/daily` once daily (`0 4 * * *`, Hobby-plan safe). For optional morning + evening pings on a free tier, add a GitHub Actions scheduled workflow that calls `POST <server>/api/cron/daily` with `Authorization: Bearer ${{ secrets.CRON_SECRET }}`.
+3. Run `npm run db:indexes` once to create the new `Notification`, `PushSubscription`, `SharedDeck`, `ChatMessage`, `Goal`, and `Task` compound indexes.
+4. Owner Ops (`/ops`) displays read-only **dry-run** previews for 60d/90d inactive accounts and >30d unused Cloudinary media. Automatic destructive cleanup stays off until a verified custom Resend domain is active.
+
 ## Phase 2 release check (2026-12-24)
 
 1. Vercel (server): delete `AI_DAILY_USER_LIMIT`, `AI_DAILY_DEMO_LIMIT`, `AI_RATE_LIMIT_PER_MIN`, `MOCK_DAILY_SESSION_LIMIT` if set, or the old values override the new defaults.

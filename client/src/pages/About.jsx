@@ -44,16 +44,16 @@ export default function About() {
         </div>
         <div className="card pad">
           <Layers size={18} style={{ color: "var(--brand)", marginBottom: 8 }} />
-          <h3 style={{ fontSize: 15, marginBottom: 6 }}>Serverless-Ready Seams</h3>
+          <h3 style={{ fontSize: 15, marginBottom: 6 }}>5-Tab PWA &amp; Offline Mode</h3>
           <p className="muted" style={{ fontSize: 13 }}>
-            Stateless Express exported for Vercel Functions (<code>bom1</code>) with cached Mongoose pooling, Upstash Redis <code>QuotaStore</code>/<code>LeaderboardStore</code> adapters, and <code>Job</code> polling.
+            Streamlined 5-tab navigation (Today, Tutor, Library, Practice, Me), zero-flash standalone splash screen, IndexedDB offline flashcards with queued review sync, and optional VAPID Web Push alerts.
           </p>
         </div>
         <div className="card pad">
           <ShieldCheck size={18} style={{ color: "var(--brand)", marginBottom: 8 }} />
-          <h3 style={{ fontSize: 15, marginBottom: 6 }}>Security &amp; Privacy</h3>
+          <h3 style={{ fontSize: 15, marginBottom: 6 }}>Security, Privacy &amp; Ops</h3>
           <p className="muted" style={{ fontSize: 13 }}>
-            <code>httpOnly</code> cookies with <code>tokenVersion</code> revocation, Zod validation, server-side quiz grading, <code>userDataRegistry</code> completeness tests, and isolated <code>edumind_mern</code> DB access.
+            <code>httpOnly</code> cookies with <code>tokenVersion</code> revocation, Zod validation, HTTPS-only push SSRF checks, soft-dismiss notifications, <code>CRON_SECRET</code> reminders, and <code>userDataRegistry</code> completeness tests.
           </p>
         </div>
       </div>
