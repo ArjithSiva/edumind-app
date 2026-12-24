@@ -119,6 +119,7 @@ const chatMessageSchema = new Schema(
   },
   { timestamps: true }
 );
+chatMessageSchema.index({ user: 1, sessionId: 1, createdAt: 1 });
 
 /* -------------------------------------------------------------------- Quiz */
 const questionSchema = new Schema(
@@ -176,6 +177,7 @@ const goalSchema = new Schema(
   },
   { timestamps: true }
 );
+goalSchema.index({ user: 1, createdAt: -1 });
 
 const taskSchema = new Schema(
   {
@@ -194,6 +196,7 @@ const taskSchema = new Schema(
   },
   { timestamps: true }
 );
+taskSchema.index({ user: 1, completed: 1, scheduledFor: 1 });
 
 /* ------------------------------------------------------------- Assignments */
 const assignmentSchema = new Schema(

@@ -34,7 +34,7 @@ const SHORTCUTS = [
   { to: "/mock", icon: ClipboardCheck, label: "Mock Interview & Exam" },
   { to: "/notes", icon: FileUp, label: "Smart Notes Generator" },
   { to: "/groups", icon: Users, label: "Study Groups & Matching" },
-  { to: "/career", icon: Compass, label: "Career Guidance" },
+  { to: "/me?tab=career", icon: Compass, label: "Career Guidance" },
   { to: "/assignments", icon: FileText, label: "Assignments" },
 ];
 

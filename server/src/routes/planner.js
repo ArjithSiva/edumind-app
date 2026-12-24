@@ -166,7 +166,8 @@ router.patch("/goals/:id", asyncHandler(async (req, res) => {
 }));
 
 router.delete("/goals/:id", asyncHandler(async (req, res) => {
-  await Goal.deleteOne({ _id: req.params.id, user: req.user._id });
+  const r = await Goal.deleteOne({ _id: req.params.id, user: req.user._id });
+  if (!r.deletedCount) return res.status(404).json({ message: "Goal not found" });
   res.json({ message: "Goal removed" });
 }));
 

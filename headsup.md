@@ -24,8 +24,8 @@
 - **Q7 (Courses beyond CS/IoT):** All 8 streams, catalog + free-text custom subjects (`custom:<slug>`), no canned fallback bank.
 - **Q8 (Language):** `C` — English only.
 - **Q9 (Friends & Gamification):** `C / A / B` + all extras (`nudge`, `shared goals`, `activity feed`) + weekly streak freeze (`6.7=A`) + Option A (`/friends` 3-tab hub).
-- **Q10 (Visual direction & picker):** `A / A` — Unified navy/violet design; `<ModelPicker />` chip on every AI input bar + full list in Settings.
-- **Q11 (PWA):** Installable app (Android/iOS/Desktop), offline shell + last-viewed data read-only, no push notifications.
+- **Q10 (Visual direction & picker):** `A / A` — Unified Navy (`--navy`) + Brand Blue (`--brand`) design; `<ModelPicker />` chip on every AI input bar + full list in Settings.
+- **Q11 (PWA):** Installable app (Android/iOS/Desktop), standalone splash screen, offline shell + IndexedDB study mode, and optional VAPID Web Push notifications.
 - **Q12 (Tutor streaming):** `A` — SSE streaming with Stop and Regenerate buttons.
 - **Q13 (Teacher/classroom mode):** `Yes` — Invite-code classrooms + teacher aggregate progress roster (`/classroom`).
 - **Q14 (Docker/Render leftovers):** `B` — Remove `render.yaml`, `Dockerfile`, and `.dockerignore` from both `client/` and `server/`.
