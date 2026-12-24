@@ -38,6 +38,7 @@ import {
   ChatSessionMeta,
   Flashcard,
   Notification,
+  PushSubscription,
   Classroom,
   ClassroomMember,
   EmailToken,
@@ -321,6 +322,11 @@ export const userDataRegistry = [
     name: "Notification",
     export: (userId) => Notification.find({ userId }).lean(),
     erase: (userId) => Notification.deleteMany({ userId }),
+  },
+  {
+    name: "PushSubscription",
+    export: (userId) => PushSubscription.find({ userId }).lean(),
+    erase: (userId) => PushSubscription.deleteMany({ userId }),
   },
   {
     name: "Classroom",

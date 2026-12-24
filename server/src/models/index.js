@@ -32,6 +32,9 @@ const userSchema = new Schema(
       nudges: { type: Boolean, default: false },
       securityAlerts: { type: Boolean, default: true },
     },
+    pushPrefs: {
+      enabled: { type: Boolean, default: true },
+    },
     password: { type: String, required: true, minlength: 8, select: false },
     tokenVersion: { type: Number, default: 0 },
     role: { type: String, enum: ["student", "teacher"], default: "student" },
@@ -818,11 +821,27 @@ const notificationSchema = new Schema({
   body: { type: String, default: "" },
   link: { type: String, default: "" },
   read: { type: Boolean, default: false },
+  dismissedAt: { type: Date, default: null },
   dedupeKey: String,
   createdAt: { type: Date, default: Date.now, expires: 60 * 86400 },
 });
+notificationSchema.index({ userId: 1, dismissedAt: 1, read: 1, createdAt: -1 });
 notificationSchema.index({ userId: 1, read: 1, createdAt: -1 });
 notificationSchema.index({ userId: 1, dedupeKey: 1 });
+
+/* ----------------------------------------------------- PushSubscription */
+const pushSubscriptionSchema = new Schema({
+  userId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+  endpoint: { type: String, required: true },
+  keys: {
+    p256dh: { type: String, required: true },
+    auth: { type: String, required: true },
+  },
+  userAgent: { type: String, default: "" },
+  createdAt: { type: Date, default: Date.now },
+  lastUsedAt: { type: Date, default: null },
+});
+pushSubscriptionSchema.index({ userId: 1, endpoint: 1 }, { unique: true });
 
 /* ------------------------------------------------ Classroom (7.12, Q13=Yes) */
 const classroomSchema = new Schema(
@@ -849,5 +868,6 @@ classroomMemberSchema.index({ studentId: 1 });
 export const ChatSessionMeta = model("ChatSessionMeta", chatSessionMetaSchema);
 export const Flashcard = model("Flashcard", flashcardSchema);
 export const Notification = model("Notification", notificationSchema);
+export const PushSubscription = model("PushSubscription", pushSubscriptionSchema);
 export const Classroom = model("Classroom", classroomSchema);
 export const ClassroomMember = model("ClassroomMember", classroomMemberSchema);

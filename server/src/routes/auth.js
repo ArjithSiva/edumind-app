@@ -43,6 +43,9 @@ const shape = (u) => ({
     nudges: false,
     securityAlerts: true,
   },
+  pushPrefs: u.pushPrefs || {
+    enabled: true,
+  },
   role: u.role,
   institution: u.institution,
   stream: u.stream || "engineering",
@@ -205,6 +208,12 @@ router.put("/me", protect, validateBody(updateMeSchema), asyncHandler(async (req
     req.user.emailPrefs = {
       ...(req.user.emailPrefs?.toObject?.() || req.user.emailPrefs || {}),
       ...req.body.emailPrefs,
+    };
+  }
+  if (req.body.pushPrefs && typeof req.body.pushPrefs === "object") {
+    req.user.pushPrefs = {
+      ...(req.user.pushPrefs?.toObject?.() || req.user.pushPrefs || {}),
+      ...(typeof req.body.pushPrefs.enabled === "boolean" ? { enabled: req.body.pushPrefs.enabled } : {}),
     };
   }
   if (req.body.timezone !== undefined) {

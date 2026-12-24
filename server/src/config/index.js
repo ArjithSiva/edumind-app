@@ -31,6 +31,9 @@ const envSchema = z.object({
   CLOUDINARY_URL: z.string().default(""),
   SENTRY_DSN: z.string().default(""),
   SENTRY_ENVIRONMENT: z.string().default(""),
+  VAPID_PUBLIC_KEY: z.string().default(""),
+  VAPID_PRIVATE_KEY: z.string().default(""),
+  VAPID_SUBJECT: z.string().default("mailto:support@edumind.app"),
 });
 
 let cached = null;

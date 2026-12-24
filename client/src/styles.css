@@ -1983,6 +1983,54 @@ dialog::backdrop {
   font-size: 12px;
   line-height: 1.4;
 }
+.notif-push-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 5px 6px 5px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--brand-border);
+  background: var(--brand-soft);
+  flex-shrink: 0;
+}
+.notif-push-enable {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+.notif-push-enable:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.notif-push-dismiss {
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.notif-push-dismiss:hover,
+.notif-push-dismiss:focus-visible {
+  background: var(--surface-2);
+  color: var(--text);
+}
 .notif-list {
   display: grid;
   gap: 8px;

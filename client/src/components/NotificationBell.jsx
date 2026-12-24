@@ -1,9 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
-import { Bell, Check, Loader2, Trash2 } from "lucide-react";
+import { Bell, BellRing, Check, Loader2, Trash2, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { api, errMsg } from "../api";
+import { safeLocal } from "../lib/safeStorage";
+import {
+  isPushSupported,
+  getCurrentPushSubscription,
+  subscribeDevicePush,
+} from "../lib/webPush";
 
 function formatRelative(iso) {
   if (!iso) return "";
@@ -48,6 +54,8 @@ export function NotificationBell() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
+  const [pushPrompt, setPushPrompt] = useState(null); // { publicKey } | null
+  const [pushBusy, setPushBusy] = useState(false);
   const wrapRef = useRef(null);
   const triggerRef = useRef(null);
   const { user } = useAuth();
@@ -76,7 +84,62 @@ export function NotificationBell() {
 
   useEffect(() => {
     load();
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") load();
+    }, 60000);
+    const onFocus = () => load();
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") load();
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, []);
+
+  useEffect(() => {
+    if (!open || isDemo) return;
+    if (!isPushSupported()) return;
+    if (window.Notification?.permission !== "default") return;
+    if (safeLocal.get("edumind-push-prompt-dismissed") === "1") return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const [{ data: cfg }, sub] = await Promise.all([
+          api.get("/api/notifications/push/config"),
+          getCurrentPushSubscription(),
+        ]);
+        if (!cancelled && cfg?.configured && cfg.publicKey && !sub) {
+          setPushPrompt({ publicKey: cfg.publicKey });
+        } else if (!cancelled) {
+          setPushPrompt(null);
+        }
+      } catch {
+        if (!cancelled) setPushPrompt(null);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [open, isDemo]);
+
+  const handleEnablePush = async () => {
+    if (!pushPrompt?.publicKey || pushBusy) return;
+    setPushBusy(true);
+    setActionError("");
+    try {
+      await subscribeDevicePush(pushPrompt.publicKey);
+      setPushPrompt(null);
+    } catch (err) {
+      setActionError(errMsg(err, "Could not enable device notifications."));
+      if (window.Notification?.permission === "denied") {
+        setPushPrompt(null);
+      }
+    } finally {
+      setPushBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (!open) return undefined;
@@ -200,6 +263,31 @@ export function NotificationBell() {
           {actionError && (
             <div className="notif-action-error" role="alert">
               {actionError}
+            </div>
+          )}
+
+          {pushPrompt && (
+            <div className="notif-push-prompt">
+              <button
+                type="button"
+                className="notif-push-enable"
+                onClick={handleEnablePush}
+                disabled={pushBusy}
+              >
+                <BellRing size={13} />
+                <span>{pushBusy ? "Enabling…" : "Enable device notifications"}</span>
+              </button>
+              <button
+                type="button"
+                className="notif-push-dismiss"
+                aria-label="Dismiss notification prompt"
+                onClick={() => {
+                  safeLocal.set("edumind-push-prompt-dismissed", "1");
+                  setPushPrompt(null);
+                }}
+              >
+                <X size={13} />
+              </button>
             </div>
           )}
 

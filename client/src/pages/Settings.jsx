@@ -14,6 +14,13 @@ import { ThemedSelect } from "../components/SearchableSelect";
 import { AiDataNotice } from "../components/AiDataNotice";
 import { FeatureTour } from "../components/FeatureTour";
 import { TextField } from "../components/TextField";
+import {
+  isPushSupported,
+  isIosBrowserNotStandalone,
+  getCurrentPushSubscription,
+  subscribeDevicePush,
+  unsubscribeDevicePush,
+} from "../lib/webPush";
 
 const STYLES = [
   { id: "hands-on", label: "Hands-on" },
@@ -61,6 +68,16 @@ export default function Settings() {
   const [verifyMsg, setVerifyMsg] = useState("");
   const [verifyBusy, setVerifyBusy] = useState(false);
   const [emailPrefsError, setEmailPrefsError] = useState("");
+  const [pushState, setPushState] = useState({
+    loading: true,
+    configured: false,
+    publicKey: null,
+    subscribed: false,
+    permission: "default",
+    busy: false,
+    msg: "",
+    error: "",
+  });
   const [tourOpen, setTourOpen] = useState(false);
   const [confirmDeleteEmail, setConfirmDeleteEmail] = useState("");
   const [accountBusy, setAccountBusy] = useState(false);
@@ -111,6 +128,37 @@ export default function Settings() {
 
   useEffect(() => {
     api.get("/api/health").then(({ data }) => setHealth(data)).catch(() => setHealth({ status: "unreachable" }));
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      if (!isPushSupported()) {
+        if (!cancelled) {
+          setPushState((s) => ({ ...s, loading: false, permission: "unsupported" }));
+        }
+        return;
+      }
+      try {
+        const [{ data: cfg }, sub] = await Promise.all([
+          api.get("/api/notifications/push/config"),
+          getCurrentPushSubscription(),
+        ]);
+        if (!cancelled) {
+          setPushState((s) => ({
+            ...s,
+            loading: false,
+            configured: Boolean(cfg?.configured),
+            publicKey: cfg?.publicKey || null,
+            subscribed: Boolean(sub),
+            permission: window.Notification?.permission || "default",
+          }));
+        }
+      } catch {
+        if (!cancelled) setPushState((s) => ({ ...s, loading: false }));
+      }
+    })();
+    return () => { cancelled = true; };
   }, []);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -572,7 +620,95 @@ export default function Settings() {
 
         <Card>
           <h3 className="sec-title">Notifications &amp; Email</h3>
-          <p className="sec-sub">Control optional emails sent via Resend</p>
+          <p className="sec-sub">Control device push alerts and optional emails sent via Resend</p>
+
+          <div className="stack" style={{ gap: 8, paddingBottom: 14, marginBottom: 14, borderBottom: "1px solid var(--border)" }}>
+            {pushState.error && <Banner kind="error">{pushState.error}</Banner>}
+            {pushState.msg && <Banner kind="success">{pushState.msg}</Banner>}
+            <label className="toggle-row" style={{ cursor: user?.isDemo || pushState.busy || !pushState.configured || !isPushSupported() ? "default" : "pointer" }}>
+              <span>Push notifications on this device</span>
+              <input
+                type="checkbox"
+                checked={pushState.subscribed}
+                disabled={Boolean(user?.isDemo) || pushState.loading || pushState.busy || !isPushSupported() || !pushState.configured || pushState.permission === "denied"}
+                onChange={async (e) => {
+                  const wantOn = e.target.checked;
+                  setPushState((s) => ({ ...s, busy: true, msg: "", error: "" }));
+                  try {
+                    if (wantOn) {
+                      await subscribeDevicePush(pushState.publicKey);
+                      setPushState((s) => ({
+                        ...s,
+                        busy: false,
+                        subscribed: true,
+                        permission: window.Notification?.permission || "granted",
+                        msg: "Device notifications enabled.",
+                      }));
+                    } else {
+                      await unsubscribeDevicePush();
+                      setPushState((s) => ({
+                        ...s,
+                        busy: false,
+                        subscribed: false,
+                        msg: "Device notifications turned off for this device.",
+                      }));
+                    }
+                  } catch (err) {
+                    setPushState((s) => ({
+                      ...s,
+                      busy: false,
+                      permission: window.Notification?.permission || s.permission,
+                      error: errMsg(err, "Could not update push notifications."),
+                    }));
+                  }
+                }}
+              />
+            </label>
+
+            {user?.isDemo ? (
+              <span className="hint">Create your own account to enable push notifications on this device.</span>
+            ) : !isPushSupported() ? (
+              <span className="hint">
+                {isIosBrowserNotStandalone()
+                  ? "On iOS, tap Share → Add to Home Screen to enable push notifications."
+                  : "This browser does not support Web Push notifications."}
+              </span>
+            ) : !pushState.loading && !pushState.configured ? (
+              <span className="hint">Push notifications are not configured on this server yet (VAPID keys missing).</span>
+            ) : pushState.permission === "denied" ? (
+              <span className="hint">Notifications are blocked in your browser or OS settings. Allow them for this site to enable alerts.</span>
+            ) : pushState.subscribed ? (
+              <div className="row" style={{ gap: 8 }}>
+                <button
+                  type="button"
+                  className="btn outline sm"
+                  disabled={pushState.busy}
+                  onClick={async () => {
+                    setPushState((s) => ({ ...s, busy: true, msg: "", error: "" }));
+                    try {
+                      const { data } = await api.post("/api/notifications/push/test");
+                      setPushState((s) => ({
+                        ...s,
+                        busy: false,
+                        msg: data.sent > 0 ? `Test notification sent to ${data.sent} device(s).` : "No active subscriptions received the test notification.",
+                      }));
+                    } catch (err) {
+                      setPushState((s) => ({
+                        ...s,
+                        busy: false,
+                        error: errMsg(err, "Could not send test notification."),
+                      }));
+                    }
+                  }}
+                >
+                  {pushState.busy ? "Sending…" : "Send test push"}
+                </button>
+              </div>
+            ) : (
+              <span className="hint">Get OS-level alerts for study task reminders, nudges, and updates even when the app is closed.</span>
+            )}
+          </div>
+
           {emailPrefsError && <Banner kind="error">{emailPrefsError}</Banner>}
           <div className="stack" style={{ gap: 10 }}>
             {[

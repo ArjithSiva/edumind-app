@@ -11,7 +11,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "prompt",
-      includeAssets: ["favicon.svg", "favicon-32.png", "apple-touch-icon-180.png"],
+      includeAssets: ["favicon.svg", "favicon-32.png", "apple-touch-icon-180.png", "push-sw.js"],
       manifest: {
         name: "EduMind AI",
         short_name: "EduMind",
@@ -25,7 +25,7 @@ export default defineConfig({
         categories: ["education", "productivity"],
         description: "EduMind AI — a personalized learning platform that adapts to how you actually perform.",
         theme_color: "#152253",
-        background_color: "#0b1121",
+        background_color: "#0b1630",
         icons: [
           { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
           { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
@@ -38,6 +38,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+        importScripts: ["/push-sw.js"],
         cleanupOutdatedCaches: true,
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/api\//],

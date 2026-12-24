@@ -40,3 +40,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
     </ThemeProvider>
   </React.StrictMode>
 );
+
+if (typeof window.__dismissEduMindSplash === "function") {
+  requestAnimationFrame(() => requestAnimationFrame(() => window.__dismissEduMindSplash()));
+}
