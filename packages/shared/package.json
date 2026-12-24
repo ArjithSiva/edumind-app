@@ -1,0 +1,18 @@
+{
+  "name": "@edumind/shared",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./schemas": "./src/schemas.js",
+    "./openapi": "./src/openapi.js",
+    "./catalog": "./src/catalog.js",
+    "./voice": "./src/voice.js",
+    "./verified-resources": "./src/verifiedResources.js"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

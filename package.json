@@ -1,0 +1,20 @@
+{
+  "name": "edumind-ai",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "client",
+    "server",
+    "packages/shared"
+  ],
+  "scripts": {
+    "dev:server": "npm --workspace=server run dev",
+    "dev:client": "npm --workspace=client run dev",
+    "lint": "eslint server/src client/src packages/shared/src",
+    "test": "npm --workspace=server test"
+  },
+  "devDependencies": {
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1"
+  }
+}

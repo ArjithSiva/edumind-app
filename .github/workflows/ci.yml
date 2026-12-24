@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "phase-*"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Install Linux native binding for rolldown (npm/cli#4828 workaround)
+        run: |
+          VER=$(node -p "require('./server/node_modules/rolldown/package.json').version")
+          npm --workspace=server install --no-save "@rolldown/binding-linux-x64-gnu@${VER}"
+      - run: npm run lint
+      - run: npm test
+      - run: npm --workspace=client run build

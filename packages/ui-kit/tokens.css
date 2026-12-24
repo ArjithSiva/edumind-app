@@ -1,0 +1,128 @@
+/* ===================================================================
+   EduMind AI — Single Source of Truth Design Tokens
+   Theming is done with [data-theme] on <html>, so every colour swaps
+   at once and nothing needs a dark: variant.
+=================================================================== */
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --navy: #152253;
+  --navy-2: #1c2c6b;
+  --brand: #2f5bea;
+  --brand-hover: #2449c9;
+  --brand-soft: #eaf0ff;
+  --brand-border: #d6e2ff;
+
+  --bg: #f4f6fc;
+  --surface: #ffffff;
+  --surface-2: #fafbfe;
+  --surface-elevated: #ffffff;
+  --sidebar: #152253;
+  --sidebar-text: #b9c4e4;
+  --sidebar-active: #2f5bea;
+
+  --text: #121a2e;
+  --text-2: #4b5468;
+  --muted: #6b7488;
+  --line: #e4e9f4;
+  --line-strong: #cfd7ea;
+  --focus-ring: 0 0 0 3px rgba(47, 91, 234, 0.28);
+
+  --green: #14a35a;
+  --green-soft: #e6f7ee;
+  --amber: #cf7a09;
+  --amber-soft: #fdf2e0;
+  --red: #d63b3b;
+  --red-soft: #fdeceb;
+  --violet: #7a46e0;
+  --violet-soft: #f2ecfe;
+  --edumind-gradient: linear-gradient(135deg, #2f5bea 0%, #7a46e0 100%);
+  --edumind-gradient-soft: linear-gradient(135deg, rgba(47, 91, 234, 0.08) 0%, rgba(122, 70, 224, 0.08) 100%);
+
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 10px 26px rgba(16, 24, 40, 0.06);
+  --shadow-lg: 0 20px 48px rgba(16, 24, 40, 0.14);
+  --code-bg: #152253;
+  --code-text: #dce5ff;
+
+  /* Compatibility aliases used by feature pages */
+  --border: var(--line);
+  --bg-subtle: var(--surface-2);
+  --danger: var(--red);
+  --success: var(--green);
+  --warn: var(--amber);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --navy: #0d1226;
+  --navy-2: #151c37;
+  --brand: #5b83ff;
+  --brand-hover: #7396ff;
+  --brand-soft: #1a2445;
+  --brand-border: #26335c;
+
+  --bg: #0a0e1c;
+  --surface: #111729;
+  --surface-2: #161d33;
+  --surface-elevated: #1b2440;
+  --sidebar: #0d1226;
+  --sidebar-text: #8a97bd;
+  --sidebar-active: #2f5bea;
+
+  --text: #e8ecf7;
+  --text-2: #b3bdd6;
+  --muted: #7d88a3;
+  --line: #222b45;
+  --line-strong: #2e3a5c;
+  --focus-ring: 0 0 0 3px rgba(91, 131, 255, 0.36);
+
+  --green: #3ecf87;
+  --green-soft: #12301f;
+  --amber: #f0a742;
+  --amber-soft: #302213;
+  --red: #f4706e;
+  --red-soft: #341a1b;
+  --violet: #a67bff;
+  --violet-soft: #241a3d;
+  --edumind-gradient: linear-gradient(135deg, #5b83ff 0%, #a67bff 100%);
+  --edumind-gradient-soft: linear-gradient(135deg, rgba(91, 131, 255, 0.14) 0%, rgba(166, 123, 255, 0.14) 100%);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 26px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.55);
+  --code-bg: #060a16;
+  --code-text: #c8d5ff;
+
+  /* Compatibility aliases used by feature pages */
+  --border: var(--line);
+  --bg-subtle: var(--surface-2);
+  --danger: var(--red);
+  --success: var(--green);
+  --warn: var(--amber);
+}
+
+:root {
+  --r-sm: 9px;
+  --r: 14px;
+  --r-lg: 20px;
+  --r-pill: 999px;
+  --topbar-height: 62px;
+  --tab-bar-height: 60px;
+
+  /* Typography */
+  --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display: "Plus Jakarta Sans", var(--sans);
+  --mono: "JetBrains Mono", "Consolas", ui-monospace, monospace;
+
+  /* Type scale */
+  --fs-xs: 0.75rem;     /* 12px */
+  --fs-sm: 0.8125rem;   /* 13px */
+  --fs-base: 0.875rem;  /* 14px */
+  --fs-md: 0.9375rem;   /* 15px */
+  --fs-lg: 1.0625rem;   /* 17px */
+  --fs-xl: 1.375rem;    /* 22px */
+  --fs-2xl: 1.75rem;    /* 28px */
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
