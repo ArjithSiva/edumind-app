@@ -118,7 +118,41 @@ export default function Ops() {
           </strong>
           <small className="muted">{data.media?.configured ? "signed direct upload" : "keys unset"}</small>
         </div>
+        <div className="card stat-card">
+          <small className="muted">Web Push (VAPID)</small>
+          <strong style={{ fontSize: 22 }}>{data.push?.subscriptions ?? 0}</strong>
+          <small className="muted">{data.push?.configured ? "active VAPID keys" : "keys not configured"}</small>
+        </div>
       </div>
+
+      <section className="card pad">
+        <div className="row wrap" style={{ justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 10 }}>
+          <h3 style={{ margin: 0, fontSize: 16 }}>Retention &amp; Storage Preview</h3>
+          <span className="tag amber">READ-ONLY DRY-RUN</span>
+        </div>
+        <p className="muted" style={{ fontSize: 12.5, marginTop: 0 }}>
+          Preview only — zero automatic deletions are executed until verified email delivery is enabled. Admins and demo accounts are exempt.
+        </p>
+        <div className="grid g3" style={{ gap: 10 }}>
+          <div style={{ padding: 12, border: "1px solid var(--border)", borderRadius: 10 }}>
+            <small className="muted">60d inactive (warn)</small>
+            <div style={{ fontSize: 20, fontWeight: 700 }}>{data.retentionDryRun?.warn60Days ?? 0}</div>
+          </div>
+          <div style={{ padding: 12, border: "1px solid var(--border)", borderRadius: 10 }}>
+            <small className="muted">90d inactive (delete)</small>
+            <div style={{ fontSize: 20, fontWeight: 700 }}>{data.retentionDryRun?.delete90Days ?? 0}</div>
+          </div>
+          <div style={{ padding: 12, border: "1px solid var(--border)", borderRadius: 10 }}>
+            <small className="muted">Unused media &gt;30d</small>
+            <div style={{ fontSize: 20, fontWeight: 700 }}>{data.mediaUnusedPreview?.count ?? 0}</div>
+          </div>
+        </div>
+        {data.fallbackOrder && (
+          <p className="muted" style={{ fontSize: 12, margin: "12px 0 0" }}>
+            AI failover order — Tutor: <code>{data.fallbackOrder.tutor}</code> · Quiz: <code>{data.fallbackOrder.quiz}</code> · Notes: <code>{data.fallbackOrder.notes}</code>
+          </p>
+        )}
+      </section>
 
       <section className="card pad">
         <h3 style={{ margin: "0 0 12px", display: "flex", alignItems: "center", gap: 8, fontSize: 16 }}>

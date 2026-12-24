@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, useCallback } from "rea
 import { api, errMsg } from "../api";
 import { clearRuntimeCaches } from "../lib/pwaCache";
 import { safeLocal } from "../lib/safeStorage";
+import { clearOfflineStore } from "../lib/offlineStore";
 
 const AuthContext = createContext(null);
 const LAST_USER_KEY = "edumind-last-user";
@@ -51,6 +52,7 @@ export function AuthProvider({ children }) {
     } catch { /* ignore network errors on sign out */ }
     safeLocal.remove(LAST_USER_KEY);
     clearRuntimeCaches();
+    void clearOfflineStore();
     setUser(null);
   }, []);
 
@@ -58,6 +60,7 @@ export function AuthProvider({ children }) {
     await api.post("/api/auth/logout-all");
     safeLocal.remove(LAST_USER_KEY);
     clearRuntimeCaches();
+    void clearOfflineStore();
     setUser(null);
   }, []);
 

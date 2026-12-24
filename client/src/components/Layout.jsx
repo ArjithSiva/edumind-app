@@ -122,6 +122,18 @@ export default function Layout() {
   const [open, setOpen] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
+  const [offline, setOffline] = useState(() => typeof navigator !== "undefined" && navigator.onLine === false);
+
+  useEffect(() => {
+    const onOff = () => setOffline(true);
+    const onOn = () => setOffline(false);
+    window.addEventListener("offline", onOff);
+    window.addEventListener("online", onOn);
+    return () => {
+      window.removeEventListener("offline", onOff);
+      window.removeEventListener("online", onOn);
+    };
+  }, []);
   // "Replay tour" lives on the Me page.
   useEffect(() => {
     const replay = () => setTourReplay(true);
@@ -312,6 +324,24 @@ export default function Layout() {
 
         </header>
 
+        {offline && (
+          <div
+            role="status"
+            style={{
+              margin: "0 auto 10px",
+              width: "fit-content",
+              padding: "5px 12px",
+              borderRadius: 999,
+              background: "var(--navy)",
+              color: "#ffffff",
+              fontSize: 12,
+              fontWeight: 600,
+              border: "1px solid var(--brand)",
+            }}
+          >
+            Offline mode — viewing cached study data
+          </div>
+        )}
         <AnimatePresence mode="wait">
           <ErrorBoundary key={location.pathname}>
             <Outlet />

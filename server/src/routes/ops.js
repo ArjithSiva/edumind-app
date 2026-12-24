@@ -1,8 +1,9 @@
 import { Router } from "express";
 import { protect } from "../middleware/auth.js";
-import { AiCallLog, AiQuota, Job, User, Quiz, Attempt, Flashcard, NoteSource } from "../models/index.js";
+import { AiCallLog, AiQuota, Job, User, Quiz, Attempt, Flashcard, NoteSource, PushSubscription, MediaAsset } from "../models/index.js";
 import { getAllFlagsAsync, setFlagOverrideAsync } from "../config/flags.js";
-import { activeProvider, activeModel, aiConfigured } from "../services/ai.js";
+import { activeProvider, activeModel, aiConfigured, AI_ROUTES } from "../services/ai.js";
+import { isPushConfigured } from "../services/push.js";
 import { pingCache } from "../services/cacheStore.js";
 import { getMailStatus, sendMail } from "../services/mail/index.js";
 import { testEmailTemplate } from "../services/mail/templates.js";
@@ -30,7 +31,24 @@ function percentile(sorted, p) {
 router.get("/", async (_req, res, next) => {
   try {
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
-    const [logs, jobCounts, users, quizzes, attempts, flashcards, notes, quotaAgg] = await Promise.all([
+    const d30 = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const d60 = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000);
+    const d90 = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
+    const [
+      logs,
+      jobCounts,
+      users,
+      quizzes,
+      attempts,
+      flashcards,
+      notes,
+      pushSubscriptions,
+      quotaAgg,
+      oldAssets,
+      activeAvatarIds,
+      warn60Count,
+      delete90Count,
+    ] = await Promise.all([
       AiCallLog.find({ ts: { $gte: since } }).select("provider outcome latencyMs").lean(),
       Job.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
       User.countDocuments(),
@@ -38,8 +56,24 @@ router.get("/", async (_req, res, next) => {
       Attempt.countDocuments(),
       Flashcard.countDocuments(),
       NoteSource.countDocuments(),
+      PushSubscription.countDocuments(),
       AiQuota.aggregate([{ $group: { _id: "$day", totalCalls: { $sum: "$count" } } }, { $sort: { _id: -1 } }, { $limit: 7 }]),
+      MediaAsset.find({ createdAt: { $lt: d30 } }).select("publicId purpose bytes createdAt").limit(200).lean(),
+      User.distinct("avatarPublicId", { avatarPublicId: { $ne: "" } }),
+      User.countDocuments({
+        isAdmin: { $ne: true },
+        isDemo: { $ne: true },
+        $or: [{ lastActiveDate: { $lt: d60, $gte: d90 } }, { lastActiveDate: null, createdAt: { $lt: d60, $gte: d90 } }],
+      }),
+      User.countDocuments({
+        isAdmin: { $ne: true },
+        isDemo: { $ne: true },
+        $or: [{ lastActiveDate: { $lt: d90 } }, { lastActiveDate: null, createdAt: { $lt: d90 } }],
+      }),
     ]);
+
+    const avatarSet = new Set(activeAvatarIds || []);
+    const unusedAssets = oldAssets.filter((a) => !avatarSet.has(a.publicId));
 
     const latencies = logs.map((l) => Number(l.latencyMs) || 0).sort((a, b) => a - b);
     const errorCount = logs.filter((l) => l.outcome && l.outcome !== "ok" && l.outcome !== "success").length;
@@ -65,7 +99,24 @@ router.get("/", async (_req, res, next) => {
         errorRate: logs.length ? Math.round((errorCount / logs.length) * 1000) / 10 : 0,
       },
       jobs: Object.fromEntries(jobCounts.map((j) => [j._id, j.count])),
-      collections: { users, quizzes, attempts, flashcards, notes },
+      collections: { users, quizzes, attempts, flashcards, notes, pushSubscriptions },
+      push: { configured: isPushConfigured(), subscriptions: pushSubscriptions },
+      fallbackOrder: {
+        tutor: `${AI_ROUTES.tutor.primary} → ${AI_ROUTES.tutor.fallback}`,
+        quiz: `${AI_ROUTES.quiz.primary} → ${AI_ROUTES.quiz.fallback}`,
+        notes: `${AI_ROUTES.notes.primary} → ${AI_ROUTES.notes.fallback}`,
+      },
+      retentionDryRun: {
+        mode: "dry-run-only",
+        warn60Days: warn60Count,
+        delete90Days: delete90Count,
+        adminsExempt: true,
+      },
+      mediaUnusedPreview: {
+        mode: "dry-run-only",
+        count: unusedAssets.length,
+        sample: unusedAssets.slice(0, 10),
+      },
       quotaLast7Days: quotaAgg,
       cache: await pingCache(),
       mail: getMailStatus(),

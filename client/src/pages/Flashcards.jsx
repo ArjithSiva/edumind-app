@@ -5,6 +5,12 @@ import { useAuth } from "../context/AuthContext";
 import { Banner, Empty, Page, Skeleton } from "../components/ui";
 import { ReadAloudButton } from "../components/ReadAloudButton";
 import { TextField } from "../components/TextField";
+import {
+  saveOfflineSnapshot,
+  loadOfflineSnapshot,
+  queueOfflineReview,
+  syncOfflineReviews,
+} from "../lib/offlineStore";
 
 const RATINGS = [
   { label: "Again", quality: 1, tone: "danger" },
@@ -45,8 +51,19 @@ export default function Flashcards() {
       setAll(allRes.data.items || []);
       setNextCursor(allRes.data.nextCursor || null);
       setFlipped(false);
+      void saveOfflineSnapshot("flashcards", {
+        due: dueRes.data.cards || [],
+        all: allRes.data.items || [],
+      });
     } catch (e) {
-      setError(errMsg(e));
+      const cached = await loadOfflineSnapshot("flashcards");
+      if (cached) {
+        setDue(cached.due || []);
+        setAll(cached.all || []);
+        setNotice("Offline mode — showing your cached flashcards.");
+      } else {
+        setError(errMsg(e));
+      }
     } finally {
       setLoading(false);
     }
@@ -73,12 +90,28 @@ export default function Flashcards() {
 
   useEffect(() => {
     load();
+    const onOnline = async () => {
+      const synced = await syncOfflineReviews(api);
+      if (synced > 0) {
+        setNotice(`Synced ${synced} offline flashcard review(s).`);
+        load();
+      }
+    };
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
   }, []);
 
   const current = due[0];
 
   const handleReview = async (quality) => {
     if (!current) return;
+    if (!navigator.onLine) {
+      await queueOfflineReview({ cardId: current._id, quality });
+      setDue((prev) => prev.slice(1));
+      setFlipped(false);
+      setNotice("Saved review offline — it will sync when you reconnect.");
+      return;
+    }
     try {
       await api.post(`/api/flashcards/${current._id}/review`, { quality });
       setDue((prev) => prev.slice(1));
