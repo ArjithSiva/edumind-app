@@ -31,6 +31,54 @@ export function dueTasks(tasks, timezone, now = new Date()) {
  * (no cron job needed). Matches across ALL docs for that dedupeKey (including
  * soft-dismissed ones) so deleted reminders are never recreated.
  */
+/**
+ * Daily streak-saver nudge for learners with an active streak who haven't studied today.
+ * Deduped via `dedupeKey: "streak:YYYY-MM-DD"` across ALL docs (including dismissed).
+ */
+export async function remindStreakSaver(user, now = new Date()) {
+  try {
+    if (!user || user.isDemo || !user.streak || user.streak <= 0) return false;
+    if (user.pushPrefs?.enabled === false) return false;
+    const tz = normalizeTimezone(user.timezone);
+    const today = toLocalDay(now, tz);
+    if (user.lastActiveDay === today) return false;
+
+    const dedupeKey = `streak:${today}`;
+    const title = `Keep your ${user.streak}-day streak alive`;
+    const body = "Do one quick flashcard review or tutor question today.";
+    const link = "/?tab=overview";
+
+    const result = await Notification.updateOne(
+      { userId: user._id, dedupeKey },
+      {
+        $setOnInsert: {
+          userId: user._id,
+          dedupeKey,
+          kind: "streak",
+          title,
+          body,
+          link,
+          dismissedAt: null,
+        },
+      },
+      { upsert: true }
+    );
+    if (result?.upsertedCount > 0) {
+      void sendPushToUser(user._id, {
+        title,
+        body,
+        url: link,
+        tag: `edumind:${dedupeKey}`,
+      });
+      return true;
+    }
+    return false;
+  } catch (err) {
+    logger.warn({ err: err.message }, "streak reminder not saved");
+    return false;
+  }
+}
+
 export async function remindDueTasks(user, timezone) {
   try {
     const tz = normalizeTimezone(timezone || user.timezone);

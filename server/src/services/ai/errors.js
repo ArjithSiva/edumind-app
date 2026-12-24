@@ -12,9 +12,13 @@ export function stripThinkingTags(text) {
   return String(text || "").replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
 }
 
-const TIMEOUT_MS = 30000;
+export function getAiTimeoutMs() {
+  const raw = Number(process.env.AI_PROVIDER_TIMEOUT_MS);
+  if (Number.isFinite(raw) && raw >= 1000 && raw <= 60000) return raw;
+  return 9000;
+}
 
-export async function postJSON(url, headers, body, timeoutMs = TIMEOUT_MS) {
+export async function postJSON(url, headers, body, timeoutMs = getAiTimeoutMs()) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -41,7 +45,7 @@ export async function postJSON(url, headers, body, timeoutMs = TIMEOUT_MS) {
   }
 }
 
-export async function getJSON(url, headers = {}, timeoutMs = 15000) {
+export async function getJSON(url, headers = {}, timeoutMs = Math.min(getAiTimeoutMs(), 9000)) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {

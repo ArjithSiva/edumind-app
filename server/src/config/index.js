@@ -34,6 +34,8 @@ const envSchema = z.object({
   VAPID_PUBLIC_KEY: z.string().default(""),
   VAPID_PRIVATE_KEY: z.string().default(""),
   VAPID_SUBJECT: z.string().default("mailto:support@edumind.app"),
+  CRON_SECRET: z.string().default(""),
+  AI_PROVIDER_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(9000),
 });
 
 let cached = null;

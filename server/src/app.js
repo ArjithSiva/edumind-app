@@ -38,6 +38,7 @@ import reportRoutes from "./routes/report.js";
 import opsRoutes from "./routes/ops.js";
 import shareRoutes from "./routes/share.js";
 import mediaRoutes from "./routes/media.js";
+import cronRoutes from "./routes/cron.js";
 
 const config = getConfig();
 
@@ -227,6 +228,7 @@ app.use("/api/report", reportRoutes);
 app.use("/api/ops", opsRoutes);
 app.use("/api/share", shareRoutes);
 app.use("/api/media", mediaRoutes);
+app.use("/api/cron", cronRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
