@@ -124,10 +124,8 @@ export default function Me() {
       </div>
 
       <div
-        className="card pad no-print"
+        className="card pad no-print me-share-card"
         style={{
-          marginTop: 12,
-          marginBottom: 12,
           background: "linear-gradient(135deg, var(--navy) 0%, var(--brand) 100%)",
           color: "#ffffff",
           borderColor: "transparent",

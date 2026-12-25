@@ -250,7 +250,7 @@ export default function Mock() {
               </div>
 
               <form onSubmit={handleStart} className="stack" style={{ gap: 12 }}>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12, alignItems: "end" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(150px, 100%), 1fr))", gap: 12, alignItems: "end" }}>
                   {(kind === "technical" || kind === "hr") ? (
                     <div className="field" style={{ marginBottom: 0 }}>
                       <label htmlFor="mock-role">Target Role</label>
@@ -561,11 +561,11 @@ export default function Mock() {
                 <strong style={{ fontSize: 14 }}>Recommended Next Actions</strong>
                 {activeSession.report.actions.map((a, i) => (
                   <div key={i} className="action-tile">
-                    <div>
+                    <div className="action-tile-body">
                       <div style={{ fontWeight: 600, fontSize: 13 }}>{a.title}</div>
                       <div className="muted" style={{ fontSize: 12 }}>{a.reason}</div>
                     </div>
-                    <div className="row" style={{ gap: 6 }}>
+                    <div className="row wrap action-tile-actions" style={{ gap: 6 }}>
                       <button
                         type="button"
                         className="btn ghost sm"

@@ -16,73 +16,6 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-    <style>
-      #edumind-splash {
-        display: none;
-        position: fixed;
-        inset: 0;
-        z-index: 99999;
-        align-items: center;
-        justify-content: center;
-        flex-direction: column;
-        gap: 18px;
-        background:
-          radial-gradient(60% 50% at 50% 42%, rgba(47, 91, 234, 0.28) 0%, rgba(11, 22, 48, 0) 72%),
-          #0b1630;
-        color: #f4f7ff;
-        font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
-        opacity: 1;
-        transition: opacity 260ms ease;
-        padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom);
-      }
-      html.pwa-splash #edumind-splash {
-        display: flex;
-      }
-      #edumind-splash.is-hiding {
-        opacity: 0;
-        pointer-events: none;
-      }
-      .em-splash-mark {
-        width: 68px;
-        height: 68px;
-        border-radius: 18px;
-        background: linear-gradient(145deg, #2f5bea 0%, #152253 100%);
-        box-shadow: 0 12px 32px rgba(47, 91, 234, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-        display: grid;
-        place-items: center;
-      }
-      .em-splash-title {
-        font-size: 20px;
-        font-weight: 700;
-        letter-spacing: -0.02em;
-        margin: 0;
-      }
-      .em-splash-bar {
-        width: 112px;
-        height: 3px;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.14);
-        overflow: hidden;
-        position: relative;
-      }
-      .em-splash-bar::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        width: 45%;
-        border-radius: 999px;
-        background: #5b83ff;
-        animation: emSplashSlide 1.15s ease-in-out infinite;
-      }
-      @keyframes emSplashSlide {
-        0% { transform: translateX(-100%); }
-        100% { transform: translateX(260%); }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        #edumind-splash { transition: none; }
-        .em-splash-bar::after { animation: none; width: 100%; opacity: 0.65; }
-      }
-    </style>
     <script>
       // Apply the saved theme before first paint so there is no flash.
       (function () {
@@ -93,55 +26,10 @@
         } catch (e) {
           document.documentElement.setAttribute("data-theme", "light");
         }
-        // Activate the branded splash strictly for installed standalone PWAs.
-        try {
-          var isStandalone =
-            (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
-            window.navigator.standalone === true;
-          if (isStandalone) {
-            document.documentElement.classList.add("pwa-splash");
-            // Hard failsafe so the overlay can never hang offline.
-            setTimeout(function () {
-              if (typeof window.__dismissEduMindSplash === "function") {
-                window.__dismissEduMindSplash();
-              } else {
-                document.documentElement.classList.remove("pwa-splash");
-                var el = document.getElementById("edumind-splash");
-                if (el && el.parentNode) el.parentNode.removeChild(el);
-              }
-            }, 2000);
-          }
-        } catch (e) { /* ignore */ }
-        window.__dismissEduMindSplash = function () {
-          var el = document.getElementById("edumind-splash");
-          if (!el || el.getAttribute("data-done") === "1") return;
-          el.setAttribute("data-done", "1");
-          var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-          if (reduce) {
-            document.documentElement.classList.remove("pwa-splash");
-            if (el.parentNode) el.parentNode.removeChild(el);
-            return;
-          }
-          el.classList.add("is-hiding");
-          setTimeout(function () {
-            document.documentElement.classList.remove("pwa-splash");
-            if (el.parentNode) el.parentNode.removeChild(el);
-          }, 280);
-        };
       })();
     </script>
   </head>
   <body>
-    <div id="edumind-splash" aria-hidden="true">
-      <div class="em-splash-mark">
-        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 7v14" />
-          <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
-        </svg>
-      </div>
-      <p class="em-splash-title">EduMind AI</p>
-      <div class="em-splash-bar"></div>
-    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

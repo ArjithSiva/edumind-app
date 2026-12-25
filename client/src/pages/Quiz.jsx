@@ -159,7 +159,7 @@ export default function Quiz() {
             <p className="sec-sub">Questions are written for your year and subjects</p>
 
             <label className="field">
-              <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
+              <div className="row wrap" style={{ justifyContent: "space-between", alignItems: "center", gap: 6 }}>
                 <label htmlFor="topic" style={{ margin: 0 }}>Topic</label>
                 <button type="button" className="link-btn" onClick={suggestTopic} disabled={suggesting}>
                   <Sparkles size={11} /> {suggesting ? "Thinking…" : "Suggest a topic"}
@@ -374,11 +374,12 @@ export default function Quiz() {
                       setNumAnswer("");
                       choose(val);
                     }}
-                    className="row"
+                    className="row wrap"
                     style={{ gap: 8 }}
                   >
                     <TextField
                       className="input"
+                      style={{ flex: "1 1 160px", minWidth: 0 }}
                       value={numAnswer}
                       onChange={(e) => setNumAnswer(e.target.value)}
                       placeholder="Enter numeric answer…"

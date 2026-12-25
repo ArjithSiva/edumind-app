@@ -3,9 +3,10 @@ import { z } from "zod";
 import { protect, denyDemoWrites } from "../middleware/auth.js";
 import { validateBody } from "../middleware/validate.js";
 import { aiRateLimiter, aiDailyQuota } from "../middleware/aiGuard.js";
-import { completeStructured } from "../services/ai.js";
+import { completeStructured, completeJSON, aiConfigured, resolveOverrideFromRequest } from "../services/ai.js";
+import { suggestTopicPrompt } from "../services/prompts.js";
 import { createFlashcardSchema, reviewFlashcardSchema } from "@edumind/shared/schemas";
-import { Flashcard, NoteArtefact } from "../models/index.js";
+import { Flashcard, NoteArtefact, Attempt, NoteSource, ChatMessage } from "../models/index.js";
 import { computeSm2 } from "../services/flashcards/sm2.js";
 import {
   encodeFlashcardCursor,
@@ -13,6 +14,57 @@ import {
   buildFlashcardPageFilter,
 } from "../services/flashcards/cursor.js";
 import { recordActivity } from "../services/activity.js";
+
+export const FALLBACK_FLASHCARD_SUGGESTIONS = [
+  { topic: "SQL Joins", reason: "Popular starter", source: "fallback" },
+  { topic: "Binary Search Trees", reason: "Popular starter", source: "fallback" },
+  { topic: "Big-O & Recursion", reason: "Popular starter", source: "fallback" },
+  { topic: "HTTP & REST", reason: "Popular starter", source: "fallback" },
+  { topic: "Operating System Threads", reason: "Popular starter", source: "fallback" },
+  { topic: "Normalization (3NF)", reason: "Popular starter", source: "fallback" },
+];
+
+export function buildFlashcardSuggestions({
+  weakTopics = [],
+  recentNotes = [],
+  tutorTopics = [],
+  dueDecks = [],
+  userSubjects = [],
+  limit = 6,
+} = {}) {
+  const seen = new Set();
+  const out = [];
+  const push = (topic, reason, source) => {
+    const clean = String(topic || "").trim().slice(0, 80);
+    if (!clean || clean.length < 2) return;
+    const key = clean.toLowerCase();
+    if (seen.has(key) || out.length >= limit) return;
+    seen.add(key);
+    out.push({ topic: clean, reason, source });
+  };
+
+  for (const w of weakTopics) {
+    const avg = Number.isFinite(w.avg) ? Math.round(w.avg) : 0;
+    push(w._id || w.topic, `Weak in Quiz · ${avg}%`, "quiz");
+  }
+  for (const d of dueDecks) {
+    const label = d._id && d._id !== "general" ? d._id : "";
+    if (label) push(label, `${d.count || 1} due in deck`, "deck");
+  }
+  for (const n of recentNotes) {
+    push(n.title, "From your Notes", "notes");
+  }
+  for (const t of tutorTopics) {
+    push(t, "Recent Tutor topic", "tutor");
+  }
+  for (const s of userSubjects) {
+    if (s && s !== "General Study") push(s, "From your subjects", "subject");
+  }
+  for (const f of FALLBACK_FLASHCARD_SUGGESTIONS) {
+    push(f.topic, f.reason, f.source);
+  }
+  return out;
+}
 
 const router = Router();
 router.use(protect);
@@ -40,6 +92,94 @@ const bulkCreateSchema = z.object({
       back: z.string().trim().min(1).max(2000),
     })
   ).min(1).max(30),
+});
+
+// GET /api/flashcards/suggestions — personalized topics from weak quizzes, due decks, notes, and tutor history.
+// Pass ?ai=1 (from the "Suggest flashcards for me" button) to also ask the AI for a tailored pick.
+router.get("/suggestions", async (req, res, next) => {
+  try {
+    const wantAi = req.query.ai === "1" || req.query.ai === "true";
+    const now = new Date();
+    const userId = req.user._id;
+
+    const [weakTopics, dueDecks, recentNotes, tutorRows] = await Promise.all([
+      Attempt.aggregate([
+        { $match: { user: userId } },
+        { $group: { _id: "$topic", subject: { $first: "$subject" }, avg: { $avg: "$percentage" } } },
+        { $match: { avg: { $lt: 60 } } },
+        { $sort: { avg: 1 } },
+        { $limit: 4 },
+      ]),
+      Flashcard.aggregate([
+        { $match: { userId, dueAt: { $lte: now }, topicId: { $ne: "general" } } },
+        { $group: { _id: "$topicId", count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+        { $limit: 3 },
+      ]),
+      NoteSource.find({ userId }).sort({ createdAt: -1 }).limit(3).select("title").lean(),
+      ChatMessage.find({ user: userId, topic: { $exists: true, $ne: "" } })
+        .sort({ createdAt: -1 })
+        .limit(8)
+        .select("topic")
+        .lean(),
+    ]);
+
+    const tutorTopics = tutorRows.map((r) => r.topic).filter(Boolean);
+    const suggestions = buildFlashcardSuggestions({
+      weakTopics,
+      dueDecks,
+      recentNotes,
+      tutorTopics,
+      userSubjects: Array.isArray(req.user.subjects) ? req.user.subjects : [],
+      limit: 6,
+    });
+
+    if (!wantAi) {
+      return res.json({
+        suggestions,
+        pick: suggestions[0],
+        source: suggestions[0]?.source || "fallback",
+      });
+    }
+
+    // Apply AI rate/quota guards only on explicit ?ai=1 refresh requests
+    return aiRateLimiter(req, res, () =>
+      aiDailyQuota(req, res, async () => {
+        try {
+          if (!aiConfigured()) throw new Error("no key");
+          const override = await resolveOverrideFromRequest(req);
+          const weakNames = weakTopics.map((r) => r._id).filter(Boolean);
+          const data = await completeJSON({
+            feature: "quiz",
+            userId,
+            prompt: suggestTopicPrompt(req.user, weakNames, "flashcard deck"),
+            provider: override.provider,
+            model: override.model,
+          });
+          if (!data?.topic) throw new Error("no usable topic");
+          const pick = {
+            topic: String(data.topic).trim().slice(0, 120),
+            reason: String(data.reason || "AI Recommended").trim().slice(0, 160),
+            source: "ai",
+          };
+          const merged = [
+            pick,
+            ...suggestions.filter((s) => s.topic.toLowerCase() !== pick.topic.toLowerCase()),
+          ].slice(0, 6);
+          return res.json({ suggestions: merged, pick, source: "ai" });
+        } catch (err) {
+          console.error(`[flashcards] suggestions AI fallback for user ${userId}: ${err.message}`);
+          return res.json({
+            suggestions,
+            pick: suggestions[0],
+            source: "rules",
+          });
+        }
+      })
+    );
+  } catch (err) {
+    next(err);
+  }
 });
 
 // Generate preview flashcards with AI (does not persist to DB until learner saves; allowed for demo preview with demo daily quota)

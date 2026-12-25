@@ -19,14 +19,19 @@ const RATINGS = [
   { label: "Easy", quality: 5, tone: "ghost" },
 ];
 
-const AI_TOPIC_SUGGESTIONS = [
-  "SQL Joins",
-  "Binary Search Trees",
-  "Big-O & Recursion",
-  "HTTP & REST",
-  "Operating System Threads",
-  "Normalization (3NF)",
+const FALLBACK_SUGGESTIONS = [
+  { topic: "SQL Joins", reason: "Popular starter", source: "fallback" },
+  { topic: "Binary Search Trees", reason: "Popular starter", source: "fallback" },
+  { topic: "Big-O & Recursion", reason: "Popular starter", source: "fallback" },
+  { topic: "HTTP & REST", reason: "Popular starter", source: "fallback" },
+  { topic: "Operating System Threads", reason: "Popular starter", source: "fallback" },
+  { topic: "Normalization (3NF)", reason: "Popular starter", source: "fallback" },
 ];
+
+function truncateChipLabel(text, max = 38) {
+  const s = String(text || "").trim();
+  return s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s;
+}
 
 export default function Flashcards() {
   const { user } = useAuth();
@@ -46,6 +51,9 @@ export default function Flashcards() {
   const [aiTopic, setAiTopic] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
   const [aiPreview, setAiPreview] = useState(null); // { topicId, cards }
+  const [suggestions, setSuggestions] = useState(FALLBACK_SUGGESTIONS);
+  const [suggesting, setSuggesting] = useState(false);
+  const [suggestReason, setSuggestReason] = useState("");
   const [shareBusy, setShareBusy] = useState(false);
 
   const load = async () => {
@@ -99,6 +107,13 @@ export default function Flashcards() {
 
   useEffect(() => {
     load();
+    api.get("/api/flashcards/suggestions")
+      .then(({ data }) => {
+        if (Array.isArray(data?.suggestions) && data.suggestions.length > 0) {
+          setSuggestions(data.suggestions);
+        }
+      })
+      .catch(() => {});
     const onOnline = async () => {
       const synced = await syncOfflineReviews(api);
       if (synced > 0) {
@@ -157,19 +172,45 @@ export default function Flashcards() {
     }
   };
 
-  const handleGenerateAi = async (e) => {
-    e.preventDefault();
-    if (!aiTopic.trim() || aiBusy) return;
+  const generateForTopic = async (topicValue) => {
+    const clean = String(topicValue || "").trim();
+    if (clean.length < 2 || aiBusy) return;
     setAiBusy(true);
     setError("");
     setNotice("");
     try {
-      const { data } = await api.post("/api/flashcards/generate", { topic: aiTopic.trim(), count: 6 });
+      const { data } = await api.post("/api/flashcards/generate", { topic: clean, count: 6 });
       setAiPreview({ topicId: data.topicId || "general", cards: data.cards || [] });
     } catch (err) {
       setError(errMsg(err, "Could not generate flashcards."));
     } finally {
       setAiBusy(false);
+    }
+  };
+
+  const handleGenerateAi = async (e) => {
+    e.preventDefault();
+    await generateForTopic(aiTopic);
+  };
+
+  const handleSuggestTopic = async () => {
+    if (suggesting || aiBusy) return;
+    setSuggesting(true);
+    setSuggestReason("");
+    setError("");
+    try {
+      const { data } = await api.get("/api/flashcards/suggestions?ai=1");
+      if (Array.isArray(data?.suggestions) && data.suggestions.length > 0) {
+        setSuggestions(data.suggestions);
+      }
+      if (data?.pick?.topic) {
+        setAiTopic(data.pick.topic);
+        setSuggestReason(data.pick.reason || "Recommended based on your study history.");
+      }
+    } catch (err) {
+      setError(errMsg(err, "Could not suggest a flashcard topic."));
+    } finally {
+      setSuggesting(false);
     }
   };
 
@@ -314,9 +355,14 @@ export default function Flashcards() {
       </section>
 
       <section className="card pad">
-        <h3 style={{ margin: "0 0 12px", display: "flex", alignItems: "center", gap: 8, fontSize: 16 }}>
-          <Sparkles size={16} /> Generate flashcards with AI
-        </h3>
+        <div className="fc-suggest-head">
+          <h3 style={{ margin: 0, display: "flex", alignItems: "center", gap: 8, fontSize: 16 }}>
+            <Sparkles size={16} /> Generate flashcards with AI
+          </h3>
+          <button type="button" className="link-btn" onClick={handleSuggestTopic} disabled={suggesting || aiBusy}>
+            <Sparkles size={11} /> {suggesting ? "Thinking…" : "Suggest flashcards for me"}
+          </button>
+        </div>
         <form onSubmit={handleGenerateAi} className="fc-inline-row">
           <div className="fc-ai-topic-field">
             <TextField
@@ -332,16 +378,25 @@ export default function Flashcards() {
             {aiBusy ? "Generating…" : "Generate"}
           </button>
         </form>
+        {suggestReason && (
+          <span className="fc-suggest-hint">{suggestReason}</span>
+        )}
         <div className="fc-chips" role="group" aria-label="Suggested AI flashcard topics">
-          {AI_TOPIC_SUGGESTIONS.map((topic) => (
+          {suggestions.map((s) => (
             <button
-              key={topic}
+              key={`${s.source}:${s.topic}`}
               type="button"
-              className={`chip fc-chip${aiTopic.trim().toLowerCase() === topic.toLowerCase() ? " on" : ""}`}
-              onClick={() => setAiTopic(topic)}
+              className={`chip fc-chip${aiTopic.trim().toLowerCase() === s.topic.toLowerCase() ? " on" : ""}`}
+              onClick={() => {
+                setAiTopic(s.topic);
+                setSuggestReason(s.reason || "");
+                void generateForTopic(s.topic);
+              }}
               disabled={aiBusy}
+              title={s.reason ? `${s.topic} — ${s.reason}` : s.topic}
             >
-              {topic}
+              <span>{truncateChipLabel(s.topic)}</span>
+              {s.reason && <span className="fc-chip-reason">· {s.reason}</span>}
             </button>
           ))}
         </div>
