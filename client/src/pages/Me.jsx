@@ -123,43 +123,30 @@ export default function Me() {
         </div>
       </div>
 
-      <div
-        className="card pad no-print me-share-card"
-        style={{
-          background: "linear-gradient(135deg, var(--navy) 0%, var(--brand) 100%)",
-          color: "#ffffff",
-          borderColor: "transparent",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 12,
-          flexWrap: "wrap",
-        }}
-      >
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontWeight: 700, fontSize: 14.5, display: "flex", alignItems: "center", gap: 6 }}>
+      <div className="card pad no-print me-share-card">
+        <div className="me-share-copy">
+          <div className="me-share-title">
             <Share2 size={14} /> Progress Share Card
           </div>
-          <small style={{ color: "rgba(255,255,255,0.82)", display: "block", marginTop: 2 }}>
+          <small className="me-share-sub">
             {shareUrl ? "Public read-only link active (name, avatar, streak & level only)." : "Share your streak and level with a clean public link."}
           </small>
-          {shareMsg && <small style={{ color: "#ffffff", display: "block", marginTop: 4 }}>{shareMsg}</small>}
+          {shareMsg && <small className="me-share-msg">{shareMsg}</small>}
         </div>
-        <div className="row wrap" style={{ gap: 8 }}>
+        <div className="row wrap me-share-actions">
           {shareUrl && (
             <>
-              <button type="button" className="btn sm" style={{ background: "rgba(255,255,255,0.18)", color: "#fff", border: "1px solid rgba(255,255,255,0.28)" }} onClick={copyShare}>
+              <button type="button" className="btn sm me-share-btn-secondary" onClick={copyShare}>
                 <Copy size={13} /> Copy / Share
               </button>
-              <Link to={`/share/${user.shareCard.slug}`} className="btn sm" style={{ background: "#fff", color: "var(--navy)" }}>
+              <Link to={`/share/${user.shareCard.slug}`} className="btn sm me-share-btn-primary">
                 Preview
               </Link>
             </>
           )}
           <button
             type="button"
-            className="btn sm"
-            style={{ background: "rgba(255,255,255,0.14)", color: "#fff", border: "1px solid rgba(255,255,255,0.3)" }}
+            className={`btn sm ${shareUrl ? "me-share-btn-secondary" : "me-share-btn-primary"}`}
             disabled={shareBusy || Boolean(user?.isDemo)}
             onClick={toggleShare}
             title={user?.isDemo ? "Create your own account to share a progress card" : undefined}
