@@ -5,3 +5,10 @@ dist/
 *.log
 .vercel
 .DS_Store
+
+# Flutter / Android mobile app
+*.jks
+*.keystore
+mobile/android/key.properties
+mobile/build/
+mobile/.dart_tool/
