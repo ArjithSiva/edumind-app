@@ -193,5 +193,101 @@ void main() {
       expect(find.text('Practice'), findsOneWidget);
       expect(find.text('Me'), findsOneWidget);
     });
+
+    testWidgets(
+      'renders Tutor markdown reply in Dark mode with zero exceptions',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({'edumind_theme_mode': 'dark'});
+        final prefs = await SharedPreferences.getInstance();
+        final cache = OfflineCache(prefs);
+        final tokenStore = _InMemoryTokenStore()..token = 'valid-token';
+        final dio = Dio(BaseOptions(baseUrl: 'https://example.test'));
+        dio.httpClientAdapter = _FakeAdapter((options) {
+          if (options.path == '/api/auth/me') {
+            return ResponseBody.fromString(
+              '{"user":{"_id":"u1","name":"Arjith","email":"a@b.com","streak":5,"subjects":["DSA"]}}',
+              200,
+              headers: {
+                'content-type': ['application/json'],
+              },
+            );
+          }
+          if (options.path == '/api/planner') {
+            return ResponseBody.fromString('{"tasks":[]}', 200, headers: {
+              'content-type': ['application/json'],
+            });
+          }
+          if (options.path == '/api/notifications') {
+            return ResponseBody.fromString('{"items":[],"unreadCount":0}', 200,
+                headers: {
+                  'content-type': ['application/json'],
+                });
+          }
+          if (options.path == '/api/tutor/sessions') {
+            return ResponseBody.fromString('{"sessions":[]}', 200, headers: {
+              'content-type': ['application/json'],
+            });
+          }
+          if (options.path == '/api/tutor/ask') {
+            return ResponseBody.fromString(
+              '{"sessionId":"s1","answer":"# Binary Search\\n\\nUse **divide and conquer** in `O(log n)` time.\\n\\n```dart\\nint mid = (lo + hi) ~/ 2;\\n```"}',
+              200,
+              headers: {
+                'content-type': ['application/json'],
+              },
+            );
+          }
+          return ResponseBody.fromString('{}', 200, headers: {
+            'content-type': ['application/json'],
+          });
+        });
+
+        final api = ApiClient(tokenStore: tokenStore, dio: dio);
+        final authState = AuthState(api: api, cache: cache);
+        final themeState = ThemeState(cache);
+        expect(themeState.mode, ThemeMode.dark);
+
+        await tester.runAsync(() async {
+          await authState.bootstrap();
+        });
+
+        await tester.pumpWidget(
+          EduMindApp(
+            api: api,
+            cache: cache,
+            authState: authState,
+            themeState: themeState,
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+
+        // Switch to Tutor tab
+        await tester.tap(find.text('Tutor'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+
+        // Send a question to receive Markdown reply
+        await tester.enterText(
+          find.byType(TextField),
+          'Explain binary search',
+        );
+        await tester.tap(find.byTooltip('Send'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(find.text('Binary Search'), findsOneWidget);
+        expect(
+          find.textContaining('int mid = (lo + hi) ~/ 2;'),
+          findsOneWidget,
+        );
+
+        // Tap the rendered Markdown to confirm zero null-check crashes
+        await tester.tap(find.text('Binary Search'));
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

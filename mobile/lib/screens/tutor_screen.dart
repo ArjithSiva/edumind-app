@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
-import 'package:markdown/markdown.dart' as md;
 import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../services/api_client.dart';
@@ -450,42 +449,51 @@ class _MessageBubble extends StatelessWidget {
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  MarkdownBody(
-                    data: content,
-                    selectable: true,
-                    builders: {
-                      'pre': _ScrollableCodeBuilder(context),
-                    },
-                    styleSheet: MarkdownStyleSheet(
-                      p: TextStyle(
-                        color: context.eduText,
-                        fontSize: 14.5,
-                        height: 1.45,
-                      ),
-                      h1: TextStyle(
-                        color: context.eduText,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      h2: TextStyle(
-                        color: context.eduText,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      h3: TextStyle(
-                        color: context.eduText,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      code: TextStyle(
-                        color: context.eduBrand,
-                        backgroundColor: context.eduBrandSoft,
-                        fontFamily: 'monospace',
-                        fontSize: 13,
-                      ),
-                      blockquoteDecoration: BoxDecoration(
-                        border: Border(
-                          left: BorderSide(color: context.eduBrand, width: 3),
+                  // Bridges legacy package:flutter/material.dart inside flutter_markdown
+                  // to modern package:material_ui Theme & Localizations (prevents Dark mode
+                  // color mismatch and null-check crashes on tap/selection in release builds).
+                  // ignore: deprecated_member_use
+                  MaterialUiCompatibilityBridge(
+                    child: MarkdownBody(
+                      data: content,
+                      selectable: true,
+                      styleSheet: MarkdownStyleSheet(
+                        p: TextStyle(
+                          color: context.eduText,
+                          fontSize: 14.5,
+                          height: 1.45,
+                        ),
+                        h1: TextStyle(
+                          color: context.eduText,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        h2: TextStyle(
+                          color: context.eduText,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        h3: TextStyle(
+                          color: context.eduText,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        code: TextStyle(
+                          color: context.eduCodeText,
+                          backgroundColor: context.eduCodeBg,
+                          fontFamily: 'monospace',
+                          fontSize: 12.5,
+                          height: 1.45,
+                        ),
+                        codeblockPadding: const EdgeInsets.all(12),
+                        codeblockDecoration: BoxDecoration(
+                          color: context.eduCodeBg,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        blockquoteDecoration: BoxDecoration(
+                          border: Border(
+                            left: BorderSide(color: context.eduBrand, width: 3),
+                          ),
                         ),
                       ),
                     ),
@@ -532,38 +540,6 @@ class _MessageBubble extends StatelessWidget {
                   ),
                 ],
               ),
-      ),
-    );
-  }
-}
-
-class _ScrollableCodeBuilder extends MarkdownElementBuilder {
-  _ScrollableCodeBuilder(this.context);
-
-  final BuildContext context;
-
-  @override
-  Widget? visitElementAfter(md.Element element, TextStyle? preferredStyle) {
-    final code = element.textContent;
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: context.eduCodeBg,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: SelectableText(
-          code.trimRight(),
-          style: TextStyle(
-            color: context.eduCodeText,
-            fontFamily: 'monospace',
-            fontSize: 12.5,
-            height: 1.45,
-          ),
-        ),
       ),
     );
   }
