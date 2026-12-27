@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Activity, Flag, RefreshCw, Mail } from "lucide-react";
 import { api, errMsg } from "../api";
 import { Banner, Page, Skeleton } from "../components/ui";
+import { ThemedSwitch } from "../components/ThemedSwitch";
 
 export default function Ops() {
   const [data, setData] = useState(null);
@@ -160,14 +161,14 @@ export default function Ops() {
         </h3>
         <div style={{ display: "grid", gap: 8 }}>
           {Object.entries(data.flags || {}).map(([name, val]) => (
-            <label key={name} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 10px", border: "1px solid var(--border)", borderRadius: 8 }}>
+            <div key={name} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 10px", border: "1px solid var(--border)", borderRadius: 8 }}>
               <span>{name}</span>
-              <input
-                type="checkbox"
+              <ThemedSwitch
+                ariaLabel={`Toggle ${name}`}
                 checked={Boolean(val)}
-                onChange={(e) => toggleFlag(name, e.target.checked)}
+                onChange={(next) => toggleFlag(name, next)}
               />
-            </label>
+            </div>
           ))}
         </div>
       </section>

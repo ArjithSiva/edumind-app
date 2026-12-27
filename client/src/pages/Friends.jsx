@@ -7,6 +7,7 @@ import { api, errMsg } from "../api";
 import { useAuth } from "../context/AuthContext";
 import { Page, Card, Section, Banner, Skeleton, timeAgo } from "../components/ui";
 import { ThemedSelect } from "../components/SearchableSelect";
+import { ThemedSwitch } from "../components/ThemedSwitch";
 import { TabPanelMotion } from "../components/TabPanelMotion";
 import { TextField } from "../components/TextField";
 
@@ -575,14 +576,14 @@ export default function Friends() {
                           />
                         </div>
 
-                        <label className="toggle-row">
+                        <div className="toggle-row">
                           <span>Focus mode (hide XP &amp; leaderboard badges across the app)</span>
-                          <input
-                            type="checkbox"
+                          <ThemedSwitch
+                            ariaLabel="Focus mode"
                             checked={focusMode}
-                            onChange={(e) => handleUpdateSettings({ focusMode: e.target.checked })}
+                            onChange={(next) => handleUpdateSettings({ focusMode: next })}
                           />
-                        </label>
+                        </div>
                       </div>
                     </Section>
                   </Card>

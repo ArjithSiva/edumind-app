@@ -171,3 +171,114 @@ void showErrorSnack(BuildContext context, String message) {
     ),
   );
 }
+
+/// Smooth GPU-friendly shimmer skeleton loader (replaces bare spinners).
+class EduShimmerBox extends StatefulWidget {
+  const EduShimmerBox({
+    super.key,
+    required this.height,
+    this.width = double.infinity,
+    this.borderRadius = 10,
+    this.baseColor,
+    this.highlightColor,
+  });
+
+  final double height;
+  final double width;
+  final double borderRadius;
+  final Color? baseColor;
+  final Color? highlightColor;
+
+  @override
+  State<EduShimmerBox> createState() => _EduShimmerBoxState();
+}
+
+class _EduShimmerBoxState extends State<EduShimmerBox>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final base = widget.baseColor ??
+        (context.isDark ? EduColors.darkNavy2 : EduColors.lightLine);
+    final highlight = widget.highlightColor ??
+        (context.isDark ? EduColors.darkBrandSoft : EduColors.lightSurface2);
+
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final t = _controller.value * 2 - 1;
+        return Container(
+          height: widget.height,
+          width: widget.width,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(widget.borderRadius),
+            gradient: LinearGradient(
+              begin: Alignment(t - 1, 0),
+              end: Alignment(t + 1, 0),
+              colors: [base, highlight, base],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Tactile press-scale wrapper mirroring web `whileTap={{ scale: 0.97 }}`.
+class EduScaleTap extends StatefulWidget {
+  const EduScaleTap({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.scale = 0.97,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final double scale;
+
+  @override
+  State<EduScaleTap> createState() => _EduScaleTapState();
+}
+
+class _EduScaleTapState extends State<EduScaleTap> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final disableAnim = MediaQuery.disableAnimationsOf(context);
+    return GestureDetector(
+      onTapDown: widget.onTap == null ? null : (_) => setState(() => _pressed = true),
+      onTapUp: widget.onTap == null ? null : (_) => setState(() => _pressed = false),
+      onTapCancel: widget.onTap == null ? null : () => setState(() => _pressed = false),
+      onTap: widget.onTap,
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedScale(
+        scale: (_pressed && !disableAnim) ? widget.scale : 1.0,
+        duration: EduMotion.fast,
+        curve: EduMotion.easeOutExpo,
+        child: widget.child,
+      ),
+    );
+  }
+}

@@ -9,6 +9,7 @@ import { useAuth } from "../context/AuthContext";
 import { useOnlineStatus } from "../hooks/useOnlineStatus";
 import { ModelPicker } from "../components/ModelPicker";
 import { ThemedSelect } from "../components/SearchableSelect";
+import { ThemedCheckbox } from "../components/ThemedCheckbox";
 import { Page, Card, Section, Banner, Skeleton, scoreColor, timeAgo } from "../components/ui";
 import { TextField } from "../components/TextField";
 
@@ -317,24 +318,24 @@ export default function Mock() {
 
                 <div className="row wrap" style={{ gap: 10, alignItems: "center" }}>
                   {(kind === "aptitude" || kind === "exam") && (
-                    <label className="checkbox-row">
-                      <input
-                        type="checkbox"
+                    <div className="checkbox-row" onClick={() => setNegativeMarking((v) => !v)}>
+                      <ThemedCheckbox
+                        ariaLabel="Negative marking"
                         checked={negativeMarking}
-                        onChange={(e) => setNegativeMarking(e.target.checked)}
+                        onChange={setNegativeMarking}
                       />
                       <span>Negative marking (−0.25)</span>
-                    </label>
+                    </div>
                   )}
                   {kind === "aptitude" && (
-                    <label className="checkbox-row">
-                      <input
-                        type="checkbox"
+                    <div className="checkbox-row" onClick={() => setIncludeVerbalLogical((v) => !v)}>
+                      <ThemedCheckbox
+                        ariaLabel="Include AI-verified verbal and logical items"
                         checked={includeVerbalLogical}
-                        onChange={(e) => setIncludeVerbalLogical(e.target.checked)}
+                        onChange={setIncludeVerbalLogical}
                       />
                       <span>Include AI-verified verbal &amp; logical items</span>
-                    </label>
+                    </div>
                   )}
                   {(kind !== "aptitude" || includeVerbalLogical) && <ModelPicker feature="interview" />}
                 </div>

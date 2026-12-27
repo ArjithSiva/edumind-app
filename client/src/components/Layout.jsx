@@ -2,11 +2,11 @@ import { useState, useEffect, useRef } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { m, AnimatePresence } from "motion/react";
 import {
-  BookOpen, Sun, Moon, LogOut, Search, ChevronDown,
+  BookOpen, LogOut, Search, ChevronDown,
 } from "lucide-react";
 import { NAV_ITEMS, ALL_NAV_META, OPS_ITEM } from "../config/navConfig";
 import { useAuth } from "../context/AuthContext";
-import { useTheme } from "../context/ThemeContext";
+import { ThemeToggleButton } from "./ThemeToggleButton";
 import { PwaPrompts } from "./PwaPrompts";
 import { PullToRefresh } from "./PullToRefresh";
 import { FeatureTour } from "./FeatureTour";
@@ -113,7 +113,6 @@ function NavItem({ item, onNavigate }) {
 
 export default function Layout() {
   const { user, logout } = useAuth();
-  const { isDark, toggle } = useTheme();
   const [tourReplay, setTourReplay] = useState(false);
   const [navScrolling, setNavScrolling] = useState(false);
   const navScrollTimerRef = useRef(null);
@@ -302,25 +301,7 @@ export default function Layout() {
 
           <NotificationBell />
 
-          <button
-            className="icon-btn"
-            onClick={toggle}
-            title={isDark ? "Switch to light mode" : "Switch to dark mode"}
-            aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-          >
-            <AnimatePresence mode="wait" initial={false}>
-              <m.span
-                key={isDark ? "moon" : "sun"}
-                initial={{ opacity: 0, rotate: -80, scale: 0.6 }}
-                animate={{ opacity: 1, rotate: 0, scale: 1 }}
-                exit={{ opacity: 0, rotate: 80, scale: 0.6 }}
-                transition={{ duration: 0.22 }}
-                style={{ display: "grid", placeItems: "center" }}
-              >
-                {isDark ? <Sun size={16} /> : <Moon size={16} />}
-              </m.span>
-            </AnimatePresence>
-          </button>
+          <ThemeToggleButton />
 
         </header>
 

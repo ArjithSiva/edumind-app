@@ -56,9 +56,18 @@ const OLD_COMMUNITY = { groups: at("/me", "groups"), friends: at("/me", "friends
 
 function Booting() {
   return (
-    <div style={{ display: "grid", placeItems: "center", minHeight: "100vh", gap: 14 }}>
-      <span className="spinner" style={{ width: 26, height: 26, color: "var(--brand)" }} />
-      <p className="muted" style={{ fontSize: 13 }}>Loading EduMind…</p>
+    <div className="boot-shell" role="status" aria-label="Loading EduMind AI">
+      <div className="boot-card">
+        <div className="boot-brand-row">
+          <div className="boot-logo-mark" aria-hidden="true" />
+          <Skeleton h={18} w={132} />
+        </div>
+        <Skeleton h={14} rows={3} />
+        <div className="boot-grid">
+          <Skeleton h={58} />
+          <Skeleton h={58} />
+        </div>
+      </div>
     </div>
   );
 }

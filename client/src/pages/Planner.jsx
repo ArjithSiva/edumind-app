@@ -8,6 +8,7 @@ import { api, errMsg } from "../api";
 import { Page, Card, Banner, Empty, Skeleton, formatDate, ResourceList } from "../components/ui";
 import { ModelPicker } from "../components/ModelPicker";
 import { PlannerGoals } from "../components/PlannerGoals";
+import { ThemedDatePicker } from "../components/ThemedDatePicker";
 import { TextField } from "../components/TextField";
 
 const PRIORITY = {
@@ -234,10 +235,16 @@ export default function Planner() {
                           </span>
                         )}
                         {moving === t._id && (
-                          <input className="input" type="date" autoFocus aria-label={`New date for ${t.title}`}
-                            style={{ display: "block", marginTop: 6, maxWidth: 190 }}
-                            defaultValue={new Date(t.scheduledFor).toLocaleDateString("en-CA")}
-                            onChange={(e) => moveTask(t._id, e.target.value)} />
+                          <div style={{ marginTop: 6, maxWidth: 210 }}>
+                            <ThemedDatePicker
+                              autoFocus
+                              ariaLabel={`New date for ${t.title}`}
+                              value={new Date(t.scheduledFor).toLocaleDateString("en-CA")}
+                              onChange={(val) => {
+                                if (val) moveTask(t._id, val);
+                              }}
+                            />
+                          </div>
                         )}
                         {!t.completed && <ResourceList resources={t.resources} label="Resources" />}
                       </span>

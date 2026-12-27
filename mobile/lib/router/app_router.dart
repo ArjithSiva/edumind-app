@@ -8,6 +8,36 @@ import '../screens/today_screen.dart';
 import '../screens/tutor_screen.dart';
 import '../state/auth_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/common_widgets.dart';
+
+CustomTransitionPage<void> _eduFadeSlidePage({
+  required LocalKey key,
+  required Widget child,
+}) {
+  return CustomTransitionPage<void>(
+    key: key,
+    transitionDuration: EduMotion.normal,
+    reverseTransitionDuration: EduMotion.fast,
+    child: child,
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      if (MediaQuery.disableAnimationsOf(context)) return child;
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: EduMotion.easeOutExpo,
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.025),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
 
 GoRouter buildAppRouter(AuthState authState) {
   return GoRouter(
@@ -30,11 +60,17 @@ GoRouter buildAppRouter(AuthState authState) {
     routes: [
       GoRoute(
         path: '/splash',
-        builder: (context, state) => const _SplashScreen(),
+        pageBuilder: (context, state) => _eduFadeSlidePage(
+          key: state.pageKey,
+          child: const _SplashScreen(),
+        ),
       ),
       GoRoute(
         path: '/login',
-        builder: (context, state) => const AuthScreen(),
+        pageBuilder: (context, state) => _eduFadeSlidePage(
+          key: state.pageKey,
+          child: const AuthScreen(),
+        ),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -45,7 +81,10 @@ GoRouter buildAppRouter(AuthState authState) {
             routes: [
               GoRoute(
                 path: '/today',
-                builder: (context, state) => const TodayScreen(),
+                pageBuilder: (context, state) => _eduFadeSlidePage(
+                  key: state.pageKey,
+                  child: const TodayScreen(),
+                ),
               ),
             ],
           ),
@@ -53,7 +92,10 @@ GoRouter buildAppRouter(AuthState authState) {
             routes: [
               GoRoute(
                 path: '/tutor',
-                builder: (context, state) => const TutorScreen(),
+                pageBuilder: (context, state) => _eduFadeSlidePage(
+                  key: state.pageKey,
+                  child: const TutorScreen(),
+                ),
               ),
             ],
           ),
@@ -61,7 +103,10 @@ GoRouter buildAppRouter(AuthState authState) {
             routes: [
               GoRoute(
                 path: '/library',
-                builder: (context, state) => const LibraryScreen(),
+                pageBuilder: (context, state) => _eduFadeSlidePage(
+                  key: state.pageKey,
+                  child: const LibraryScreen(),
+                ),
               ),
             ],
           ),
@@ -69,7 +114,10 @@ GoRouter buildAppRouter(AuthState authState) {
             routes: [
               GoRoute(
                 path: '/practice',
-                builder: (context, state) => const PracticeScreen(),
+                pageBuilder: (context, state) => _eduFadeSlidePage(
+                  key: state.pageKey,
+                  child: const PracticeScreen(),
+                ),
               ),
             ],
           ),
@@ -77,7 +125,10 @@ GoRouter buildAppRouter(AuthState authState) {
             routes: [
               GoRoute(
                 path: '/me',
-                builder: (context, state) => const MeScreen(),
+                pageBuilder: (context, state) => _eduFadeSlidePage(
+                  key: state.pageKey,
+                  child: const MeScreen(),
+                ),
               ),
             ],
           ),
@@ -102,13 +153,21 @@ class _SplashScreen extends StatelessWidget {
               width: 60,
               height: 60,
               decoration: BoxDecoration(
-                color: EduColors.lightBrand,
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [EduColors.lightNavy2, EduColors.lightBrand],
+                ),
                 borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.14),
+                  width: 1,
+                ),
               ),
               child: const Icon(
                 Icons.school_rounded,
                 color: Colors.white,
-                size: 32,
+                size: 30,
               ),
             ),
             const SizedBox(height: 16),
@@ -121,13 +180,14 @@ class _SplashScreen extends StatelessWidget {
                 letterSpacing: -0.3,
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 22),
             const SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.2,
-                valueColor: AlwaysStoppedAnimation<Color>(Colors.white70),
+              width: 140,
+              child: EduShimmerBox(
+                height: 6,
+                borderRadius: 999,
+                baseColor: Color(0xFF1F3170),
+                highlightColor: Color(0xFF4F76F6),
               ),
             ),
           ],

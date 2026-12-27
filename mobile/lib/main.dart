@@ -75,6 +75,8 @@ class _EduMindAppState extends State<EduMindApp> {
             themeMode: theme.mode,
             theme: AppTheme.light,
             darkTheme: AppTheme.dark,
+            themeAnimationDuration: EduMotion.normal,
+            themeAnimationCurve: EduMotion.easeOutExpo,
             routerConfig: _router,
           );
         },

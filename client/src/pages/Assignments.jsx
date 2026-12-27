@@ -6,6 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import {
   Page, Card, Banner, Empty, Markdown, FallbackNote, formatDate, timeAgo,
 } from "../components/ui";
+import { ThemedAccordion } from "../components/ThemedAccordion";
 import { ModelPicker } from "../components/ModelPicker";
 import { ThemedSelect } from "../components/SearchableSelect";
 
@@ -335,10 +336,12 @@ export default function Assignments() {
                           </ul>
                         </div>
                       )}
-                      <details>
-                        <summary style={{ fontSize: 12, color: "var(--muted)", cursor: "pointer" }}>View your submitted answer</summary>
-                        <p style={{ fontSize: 12.5, lineHeight: 1.6, whiteSpace: "pre-wrap", marginTop: 8 }}>{active.submission.text}</p>
-                      </details>
+                      <ThemedAccordion
+                        title="View your submitted answer"
+                        triggerClassName="muted"
+                      >
+                        <p style={{ fontSize: 12.5, lineHeight: 1.6, whiteSpace: "pre-wrap", margin: "8px 0 0" }}>{active.submission.text}</p>
+                      </ThemedAccordion>
                       <button className="btn ghost" style={{ marginTop: 14, fontSize: 12.5 }}
                         onClick={() => setActive((a) => ({ ...a, submission: null }))}>
                         Submit a revised answer

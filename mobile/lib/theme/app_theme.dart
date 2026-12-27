@@ -5,10 +5,10 @@ import 'package:material_ui/material_ui.dart';
 class EduColors {
   EduColors._();
 
-  // Light palette
+  // Light palette (Direction A — Navy & Brand Blue, mirrors tokens.css)
   static const Color lightNavy = Color(0xFF152253);
   static const Color lightNavy2 = Color(0xFF1C2C6B);
-  static const Color lightBrand = Color(0xFF2563EB);
+  static const Color lightBrand = Color(0xFF2F5BEA);
   static const Color lightBrandSoft = Color(0xFFEAF0FF);
   static const Color lightBrandBorder = Color(0xFFD6E2FF);
   static const Color lightBg = Color(0xFFF4F6FC);
@@ -238,6 +238,26 @@ class AppTheme {
         labelStyle: TextStyle(color: text, fontSize: 12.5),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
       ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.all(Colors.white),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return brand;
+          return isDark ? EduColors.darkNavy : EduColors.lightLineStrong;
+        }),
+        trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return brand;
+          return isDark ? EduColors.darkLineStrong : EduColors.lightLineStrong;
+        }),
+      ),
     );
   }
+}
+
+/// Shared motion tokens mirroring `packages/ui-kit/motion.js`.
+class EduMotion {
+  EduMotion._();
+
+  static const Duration fast = Duration(milliseconds: 160);
+  static const Duration normal = Duration(milliseconds: 260);
+  static const Curve easeOutExpo = Cubic(0.22, 1.0, 0.36, 1.0);
 }

@@ -6,6 +6,7 @@ import { api, errMsg } from "../api";
 import { useAuth } from "../context/AuthContext";
 import { Page, Card, Section, Banner, Skeleton, Markdown, timeAgo } from "../components/ui";
 import { ThemedSelect } from "../components/SearchableSelect";
+import { ThemedSwitch } from "../components/ThemedSwitch";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { TabPanelMotion } from "../components/TabPanelMotion";
 import { TextField } from "../components/TextField";
@@ -465,14 +466,14 @@ export default function Groups() {
             <Section title="Your Partner Profile" sub="Opt-in only (default OFF) · shows username, avatar & level only">
               {profile && (
                 <form onSubmit={handleSaveProfile} className="stack" style={{ gap: 10 }}>
-                  <label className="toggle-row">
+                  <div className="toggle-row">
                     <span>Opt in to Study Partner Matching</span>
-                    <input
-                      type="checkbox"
+                    <ThemedSwitch
+                      ariaLabel="Opt in to Study Partner Matching"
                       checked={Boolean(profile.lookingForGroup)}
-                      onChange={(e) => setProfile((p) => ({ ...p, lookingForGroup: e.target.checked }))}
+                      onChange={(next) => setProfile((p) => ({ ...p, lookingForGroup: next }))}
                     />
-                  </label>
+                  </div>
 
                   <div className="field" style={{ marginBottom: 0 }}>
                     <label htmlFor="sp-goal">Exam / Goal</label>

@@ -11,6 +11,7 @@ import { useCatalog } from "../hooks/useCatalog";
 import { Page, Card, Banner, PasswordInput } from "../components/ui";
 import { ModelPicker } from "../components/ModelPicker";
 import { ThemedSelect } from "../components/SearchableSelect";
+import { ThemedSwitch } from "../components/ThemedSwitch";
 import { AiDataNotice } from "../components/AiDataNotice";
 import { FeatureTour } from "../components/FeatureTour";
 import { TextField } from "../components/TextField";
@@ -531,13 +532,12 @@ export default function Settings() {
               { key: "highContrast", label: "High contrast borders" },
               { key: "reducedMotion", label: "Reduced motion" },
             ].map((item) => (
-              <label key={item.key} className="toggle-row">
+              <div key={item.key} className="toggle-row">
                 <span>{item.label}</span>
-                <input
-                  type="checkbox"
+                <ThemedSwitch
+                  ariaLabel={item.label}
                   checked={Boolean(user?.accessibility?.[item.key])}
-                  onChange={async (e) => {
-                    const nextVal = e.target.checked;
+                  onChange={async (nextVal) => {
                     const prevUser = user;
                     setA11yError("");
                     setUser({
@@ -553,7 +553,7 @@ export default function Settings() {
                     }
                   }}
                 />
-              </label>
+              </div>
             ))}
             <div className="toggle-row" style={{ cursor: "default" }}>
               <span>Text size</span>
@@ -625,15 +625,14 @@ export default function Settings() {
           <div className="stack" style={{ gap: 8, paddingBottom: 14, marginBottom: 14, borderBottom: "1px solid var(--border)" }}>
             {pushState.error && <Banner kind="error">{pushState.error}</Banner>}
             {pushState.msg && <Banner kind="success">{pushState.msg}</Banner>}
-            <label className="toggle-row" style={{ cursor: user?.isDemo || pushState.busy || !pushState.configured || !isPushSupported() ? "default" : "pointer" }}>
+            <div className="toggle-row" style={{ cursor: user?.isDemo || pushState.busy || !pushState.configured || !isPushSupported() ? "default" : "pointer" }}>
               <span>Push notifications on this device</span>
-              <input
-                type="checkbox"
-                checked={pushState.subscribed}
-                disabled={Boolean(user?.isDemo) || pushState.loading || pushState.busy || !isPushSupported() || !pushState.configured || pushState.permission === "denied"}
-                onChange={async (e) => {
-                  const wantOn = e.target.checked;
-                  setPushState((s) => ({ ...s, busy: true, msg: "", error: "" }));
+                <ThemedSwitch
+                  ariaLabel="Push notifications on this device"
+                  checked={pushState.subscribed}
+                  disabled={Boolean(user?.isDemo) || pushState.loading || pushState.busy || !isPushSupported() || !pushState.configured || pushState.permission === "denied"}
+                  onChange={async (wantOn) => {
+                    setPushState((s) => ({ ...s, busy: true, msg: "", error: "" }));
                   try {
                     if (wantOn) {
                       await subscribeDevicePush(pushState.publicKey);
@@ -663,7 +662,7 @@ export default function Settings() {
                   }
                 }}
               />
-            </label>
+            </div>
 
             {user?.isDemo ? (
               <span className="hint">Create your own account to enable push notifications on this device.</span>
@@ -716,16 +715,16 @@ export default function Settings() {
               { key: "nudges", label: "Friend nudge digests" },
               { key: "securityAlerts", label: "Password & security alerts" },
             ].map((pref) => (
-              <label key={pref.key} className="row" style={{ justifyContent: "space-between", cursor: "pointer" }}>
+              <div key={pref.key} className="row" style={{ justifyContent: "space-between", cursor: "pointer" }}>
                 <span>{pref.label}</span>
-                <input
-                  type="checkbox"
+                <ThemedSwitch
+                  ariaLabel={pref.label}
                   checked={Boolean(user?.emailPrefs?.[pref.key] ?? (pref.key !== "nudges"))}
-                  onChange={async (e) => {
+                  onChange={async (nextVal) => {
                     setEmailPrefsError("");
                     try {
                       const { data } = await api.put("/api/auth/me", {
-                        emailPrefs: { [pref.key]: e.target.checked },
+                        emailPrefs: { [pref.key]: nextVal },
                       });
                       setUser(data.user);
                     } catch (err) {
@@ -733,7 +732,7 @@ export default function Settings() {
                     }
                   }}
                 />
-              </label>
+              </div>
             ))}
           </div>
         </Card>

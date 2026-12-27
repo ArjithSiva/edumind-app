@@ -9,6 +9,7 @@ import { useAuth } from "../context/AuthContext";
 import { useOnlineStatus } from "../hooks/useOnlineStatus";
 import { ModelPicker } from "../components/ModelPicker";
 import { ThemedSelect } from "../components/SearchableSelect";
+import { ThemedDatePicker } from "../components/ThemedDatePicker";
 import { TabPanelMotion } from "../components/TabPanelMotion";
 import { Page, Card, Section, Banner, Skeleton, scoreColor } from "../components/ui";
 import { TextField } from "../components/TextField";
@@ -445,11 +446,11 @@ export default function Learning() {
 
             <div className="field readiness-plan-field readiness-plan-date">
               <label htmlFor="readiness-date">Exam Date</label>
-              <input
+              <ThemedDatePicker
                 id="readiness-date"
-                type="date"
+                ariaLabel="Exam Date"
                 value={examDate}
-                onChange={(e) => setExamDate(e.target.value)}
+                onChange={setExamDate}
               />
             </div>
 

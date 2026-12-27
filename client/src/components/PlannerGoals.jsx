@@ -4,6 +4,7 @@ import { Target, Plus, Pencil, Trash2 } from "lucide-react";
 import { api, errMsg } from "../api";
 import { Card, formatDate } from "./ui";
 import { ThemedSelect } from "./SearchableSelect";
+import { ThemedDatePicker } from "./ThemedDatePicker";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { TextField } from "./TextField";
 
@@ -76,8 +77,12 @@ export function PlannerGoals({ goals, onChange, onError }) {
       <TextField className="input" autoFocus aria-label="Goal" placeholder="What are you working towards?"
         maxLength={160} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
       <div className="row wrap" style={{ gap: 9 }}>
-        <input className="input" type="date" aria-label="Target date" style={{ flex: 1, minWidth: 140 }}
-          value={draft.targetDate} onChange={(e) => setDraft({ ...draft, targetDate: e.target.value })} />
+        <ThemedDatePicker
+          ariaLabel="Target date"
+          style={{ flex: 1, minWidth: 140 }}
+          value={draft.targetDate}
+          onChange={(targetDate) => setDraft({ ...draft, targetDate })}
+        />
         <TextField className="input" type="number" min={0} max={100} aria-label="Progress percent" style={{ width: 90 }}
           value={draft.progress} onChange={(e) => setDraft({ ...draft, progress: e.target.value })} />
         <div style={{ flex: 1, minWidth: 130 }}>
