@@ -74,6 +74,7 @@ jobs:
         run: |
           APK_NAME="EduMind-AI-${GITHUB_REF_NAME}.apk"
           cp build/app/outputs/flutter-apk/app-release.apk "$APK_NAME"
+          cp build/app/outputs/flutter-apk/app-release.apk EduMind-AI.apk
           sha256sum "$APK_NAME" > "${APK_NAME}.sha256"
           CHECKSUM=$(awk '{print $1}' "${APK_NAME}.sha256")
           echo "apk_name=$APK_NAME" >> "$GITHUB_OUTPUT"
@@ -85,7 +86,7 @@ jobs:
           rm -f android/app/upload-keystore.jks android/key.properties
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: EduMind-AI-${{ github.ref_name }}
           path: |
@@ -94,12 +95,12 @@ jobs:
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           name: EduMind AI ${{ github.ref_name }}
           generate_release_notes: true
           body: |
-            Download `EduMind-AI-${{ github.ref_name }}.apk` and install it on your Android device.
+            Download `EduMind-AI-${{ github.ref_name }}.apk` (or permanent link `EduMind-AI.apk`) and install it on your Android device.
 
             - **Signing:** ${{ steps.signing.outputs.signed == 'true' && 'Signed release build' || 'Debug-signed test build (configure signing secrets for production)' }}
             - **Backend:** `https://edumind-app-ten.vercel.app`
@@ -107,3 +108,4 @@ jobs:
           files: |
             mobile/${{ steps.asset.outputs.apk_name }}
             mobile/${{ steps.asset.outputs.apk_name }}.sha256
+            mobile/EduMind-AI.apk
