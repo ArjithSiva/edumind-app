@@ -180,10 +180,10 @@ Rate limiting uses Upstash Redis when `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDI
   2. `curl -i https://edumind-app.vercel.app/manifest.webmanifest` → `200 OK`, `background_color: "#0a0e1c"`, 2 shortcuts (Tutor, Practice).
   3. `curl -i https://edumind-app.vercel.app/offline.html` → `200 OK`, `text/html` (precached fallback asset, not an auto-redirected cold-launch screen).
 - **Android release CI (`.github/workflows/android-release.yml`):**
-  - Triggers on `v*` semver tags (e.g. `v1.2.0` → `versionCode = 10200`) or `workflow_dispatch` (optional `version_tag` input).
+  - Triggers on `v*` semver tags (e.g. `v1.2.0` → `versionCode = 10200`) or `workflow_dispatch` (optional `version_tag` input, artifact-only — skips GitHub Release publish).
   - Fails fast if any of the 4 GitHub Secrets above is missing — no debug-signing fallback.
-  - Uses Gradle `8.9` (`gradle/actions/setup-gradle@v4`) with AGP `8.7.3`, Android SDK 35, and `apksigner verify --print-certs`.
-  - First compile test runs on GitHub Actions (no local Gradle/SDK `build-tools` installed on Windows).
+  - Installs `platforms;android-35` and `build-tools;35.0.0` directly via `$ANDROID_HOME/cmdline-tools/.../sdkmanager` (avoids removed `tools` package), uses Gradle `8.9` (`gradle/actions/setup-gradle@v4`) with AGP `8.7.3`, `Theme.Translucent.NoTitleBar` launcher theme parent (`da84f48`), and `apksigner verify --print-certs`.
+  - Verified green on GitHub Actions (`52754238895`, `apksigner` SHA-256 matched `v1.1.0` cert) and passed real-device testing on `EduMind-AI-v1.2.0` (upgrade over `v1.1.0`, full screen, persistent login, uploads, notifications, back button, theme bars, offline mode).
 - **Phase 3 device-testing checklist (after pushing & deploying):**
   1. Installs over Flutter `v1.1.0` APK (`versionCode 10200 > 1`, matching release key) without uninstalling.
   2. Opens full screen with **no Chrome address bar** (Digital Asset Links verified).

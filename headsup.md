@@ -108,6 +108,12 @@
   - Added `noFailover` and `noRetry` flags to `server/src/services/ai/index.js` (`buildChain`, `complete`, `completeStructured`) and `generateNoteArtefact()` so PromptGuard caps each case to `maxAttempts: 1` (zero cross-provider failover or corrective retries).
   - Added developer-only PromptGuard suite: `server/tests/promptguard/cases.v1.json` (5 Tutor injection, 4 Library injection, 2 benign controls), `server/tests/promptguard/runner.js` (`npm --workspace=server run test:promptguard`, requiring `PROMPTGUARD_ALLOW_LIVE=1` + `PROMPTGUARD_TEST_USER_EMAIL` or `AI_PROVIDER=mock`, supporting `--dry-run`, `--max-calls`, `--provider`, `--report json|md`), and offline Vitest unit tests `server/tests/promptguard/hygiene.test.js`.
   - Gitignored `server/tests/promptguard/reports/` and updated `README.md`, `headsup.md`, and `deployment.md`.
+- **CI/TWA fixes & v1.2.0 release verification (2026-12-30):**
+  - `f766d1e`: Replaced `android-actions/setup-android@v3` (failed on removed `tools` package) with direct `$ANDROID_HOME/cmdline-tools/.../sdkmanager` installing `platforms;android-35` and `build-tools;35.0.0`.
+  - `da84f48`: Changed `Theme.EduMindTWA.Launcher` parent from missing `Theme.LauncherActivity` to `@android:style/Theme.Translucent.NoTitleBar` across `values/`, `values-night/`, `values-v27/`, and `values-night-v27/`.
+  - Live `https://edumind-app.vercel.app/.well-known/assetlinks.json` verified (`200 OK`, `application/json`, exact SHA-256).
+  - `workflow_dispatch` run `52754238895` succeeded (`1m13s`); `apksigner` SHA-256 matched `v1.1.0` (`9eb5cc79f8a2d2febef14dd95f93457a04d3849d20cb51f46154ffcc7b05285a`).
+  - **Device testing passed** on `EduMind-AI-v1.2.0`: installs cleanly over `v1.1.0`, opens full screen with no address bar, login persists after restart, uploads, notifications, back button, theme bars, and offline mode all work.
 
 
 ### Phase 9 — Quality, Docs & Portfolio Polish (`phase-9-quality-docs`, 2026-12-18)
