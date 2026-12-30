@@ -1,5 +1,5 @@
 <resources>
-    <style name="Theme.EduMindTWA.Launcher" parent="Theme.LauncherActivity">
+    <style name="Theme.EduMindTWA.Launcher" parent="@android:style/Theme.Translucent.NoTitleBar">
         <item name="android:windowBackground">@color/backgroundColor</item>
         <item name="android:statusBarColor">@color/colorPrimary</item>
         <item name="android:navigationBarColor">@color/navigationColorDark</item>
