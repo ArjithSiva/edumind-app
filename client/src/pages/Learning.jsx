@@ -264,12 +264,12 @@ export default function Learning() {
         ) : summary ? (
           <div className="stack" style={{ gap: 18 }}>
             {/* Top metrics */}
-            <div className="stats-grid">
+            <div className="stats-grid learning-metrics-grid">
               <Card>
                 <div className="row" style={{ gap: 8, color: "var(--muted)", fontSize: 13 }}>
                   <CalendarCheck size={15} /> Consistency (14d)
                 </div>
-                <div style={{ fontSize: 26, fontWeight: 700, marginTop: 6 }}>
+                <div className="learning-metric-value">
                   {summary.consistency.activeDays} / {summary.consistency.windowDays} days
                 </div>
                 <div className="muted" style={{ fontSize: 12 }}>
@@ -281,7 +281,7 @@ export default function Learning() {
                 <div className="row" style={{ gap: 8, color: "var(--muted)", fontSize: 13 }}>
                   <Clock size={15} /> Quiz Pace
                 </div>
-                <div style={{ fontSize: 26, fontWeight: 700, marginTop: 6, textTransform: "capitalize" }}>
+                <div className="learning-metric-value" style={{ textTransform: "capitalize" }}>
                   {summary.speed.status === "insufficient" ? "Need 2+ quizzes" : summary.speed.status}
                 </div>
                 <div className="muted" style={{ fontSize: 12 }}>
@@ -295,7 +295,7 @@ export default function Learning() {
                 <div className="row" style={{ gap: 8, color: "var(--muted)", fontSize: 13 }}>
                   <TrendingUp size={15} /> Improvement
                 </div>
-                <div style={{ fontSize: 26, fontWeight: 700, marginTop: 6, textTransform: "capitalize" }}>
+                <div className="learning-metric-value" style={{ textTransform: "capitalize" }}>
                   {summary.improvement.status === "insufficient"
                     ? "Need 4+ quizzes"
                     : `${summary.improvement.deltaScorePct >= 0 ? "+" : ""}${summary.improvement.deltaScorePct}%`}
@@ -311,7 +311,7 @@ export default function Learning() {
                 <div className="row" style={{ gap: 8, color: "var(--muted)", fontSize: 13 }}>
                   <Sparkles size={15} /> Best Study Window
                 </div>
-                <div style={{ fontSize: 26, fontWeight: 700, marginTop: 6 }}>
+                <div className="learning-metric-value">
                   {summary.bestStudyWindow?.windowLabel || "Not enough data"}
                 </div>
                 <div className="muted" style={{ fontSize: 12 }}>
@@ -329,8 +329,8 @@ export default function Learning() {
                   ) : (
                     <div className="stack" style={{ gap: 10 }}>
                       {summary.topics.slice(0, 10).map((t) => (
-                        <div key={`${t.subjectId}:${t.topicId}`} className="mastery-row">
-                          <div className="row" style={{ justifyContent: "space-between", fontSize: 13 }}>
+                        <div key={`${t.subjectId}:${t.topicId}`} className="learning-mastery-row">
+                          <div className="learning-mastery-head">
                             <span>
                               <strong>{t.topicId}</strong>{" "}
                               <span className="muted">({t.attempts} attempts)</span>
@@ -364,13 +364,15 @@ export default function Learning() {
                       <div className="stack" style={{ gap: 10 }}>
                         {summary.nextActions.map((a, i) => (
                           <div key={i} className="action-tile">
-                            <div>
+                            <div className="action-tile-body">
                               <div style={{ fontWeight: 600, fontSize: 14 }}>{a.title}</div>
                               <div className="muted" style={{ fontSize: 12 }}>{a.reason}</div>
                             </div>
-                            <button type="button" className="btn ghost sm" onClick={() => handleActionClick(a)}>
-                              Go <ArrowRight size={14} />
-                            </button>
+                            <div className="action-tile-actions row">
+                              <button type="button" className="btn ghost sm" onClick={() => handleActionClick(a)}>
+                                Go <ArrowRight size={14} />
+                              </button>
+                            </div>
                           </div>
                         ))}
                       </div>
@@ -401,7 +403,7 @@ export default function Learning() {
                     {insightError && <Banner kind="error">{insightError}</Banner>}
                     {insight ? (
                       <div className="stack" style={{ gap: 8 }}>
-                        <div className="row" style={{ gap: 8, fontSize: 12 }}>
+                        <div className="row wrap" style={{ gap: 8, fontSize: 12 }}>
                           <span className="badge">AI-generated, may be wrong</span>
                           {insight.model && <span className="muted">by {insight.model}</span>}
                         </div>
@@ -520,15 +522,17 @@ export default function Learning() {
                     <div className="stack" style={{ gap: 8 }}>
                       {readiness.topRevisionTopics.map((t) => (
                         <div key={t.topicId} className="action-tile">
-                          <div>
+                          <div className="action-tile-body">
                             <div style={{ fontWeight: 600, fontSize: 13 }}>{t.topicId}</div>
                             <div className="muted" style={{ fontSize: 12 }}>
                               Weight {t.weight} · {t.attempts} attempts · {t.effectivePct}% effective
                             </div>
                           </div>
-                          <Link className="btn ghost sm" to="/quiz" state={{ topic: t.topicId, subject: subjectId }}>
-                            Practise
-                          </Link>
+                          <div className="action-tile-actions row">
+                            <Link className="btn ghost sm" to="/quiz" state={{ topic: t.topicId, subject: subjectId }}>
+                              Practise
+                            </Link>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -543,7 +547,7 @@ export default function Learning() {
                 title="Syllabus Topic Weights"
                 sub="Equal (1.0) by default — edit to match your exam blueprint, or request AI suggestions"
                 action={
-                  <div className="row" style={{ gap: 8 }}>
+                  <div className="row wrap" style={{ gap: 8 }}>
                     <button
                       type="button"
                       className="btn ghost sm"
@@ -570,9 +574,9 @@ export default function Learning() {
                     {readiness.breakdown.map((b) => {
                       const suggested = readiness.aiSuggestedWeights?.[b.topicId];
                       return (
-                        <div key={b.topicId} className="row" style={{ justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-                          <span style={{ fontSize: 13, minWidth: 160 }}>{b.topicId}</span>
-                          <div className="row" style={{ gap: 8, alignItems: "center" }}>
+                        <div key={b.topicId} className="row wrap" style={{ justifyContent: "space-between", gap: 8 }}>
+                          <span style={{ fontSize: 13, flex: "1 1 160px", minWidth: 0, overflowWrap: "anywhere" }}>{b.topicId}</span>
+                          <div className="row wrap" style={{ gap: 8, alignItems: "center" }}>
                             {typeof suggested === "number" && (
                               <button
                                 type="button"
@@ -643,12 +647,12 @@ export default function Learning() {
                 {readiness.calibrations?.length > 0 && (
                   <div className="stack" style={{ gap: 6, marginTop: 14 }}>
                     {readiness.calibrations.map((c) => (
-                      <div key={c._id} className="row" style={{ justifyContent: "space-between", fontSize: 13 }}>
-                        <span>
+                      <div key={c._id} className="row wrap" style={{ justifyContent: "space-between", gap: "4px 12px", fontSize: 13 }}>
+                        <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>
                           Predicted <strong>{c.predictedScore}%</strong> → Actual <strong>{c.actualScore}%</strong>
                           {c.notes ? ` · ${c.notes}` : ""}
                         </span>
-                        <span className="muted">{new Date(c.createdAt).toLocaleDateString()}</span>
+                        <span className="muted" style={{ fontVariantNumeric: "tabular-nums" }}>{new Date(c.createdAt).toLocaleDateString()}</span>
                       </div>
                     ))}
                   </div>

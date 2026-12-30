@@ -101,13 +101,13 @@ export default function WeeklyReport() {
         </div>
       </div>
 
-      <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}>
+      <div className="report-two-col">
         <section className="card pad">
           <h3 style={{ margin: "0 0 10px", fontSize: 15 }}>Needs Focus</h3>
           {report.weakTopics.length === 0 ? (
             <p className="muted" style={{ fontSize: 13 }}>No weak topics flagged yet.</p>
           ) : (
-            <ul style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 6 }}>
+            <ul className="report-list">
               {report.weakTopics.map((t) => (
                 <li key={`${t.subjectId}:${t.topicId}`}>{t.topicId} ({Math.round((t.decayedMastery || 0) * 100)}%)</li>
               ))}
@@ -120,7 +120,7 @@ export default function WeeklyReport() {
           {report.nextActions.length === 0 ? (
             <p className="muted" style={{ fontSize: 13 }}>Keep up your current study cadence.</p>
           ) : (
-            <ul style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 6 }}>
+            <ul className="report-list">
               {report.nextActions.map((a, i) => (
                 <li key={i}>{a.label || a.title || JSON.stringify(a)}</li>
               ))}

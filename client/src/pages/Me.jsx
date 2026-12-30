@@ -1,9 +1,9 @@
-import { lazy, useState } from "react";
+import { lazy, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Settings, Info, Activity, Download, LogOut, Flame, Compass, Share2, Copy } from "lucide-react";
+import { Settings, Info, Activity, Download, LogOut, Flame, Compass, Share2, Copy, BarChart3, FileBarChart, Brain } from "lucide-react";
 import { api, errMsg } from "../api";
 import HubLayout from "../components/HubLayout";
-import { RubberSegment } from "../components/RubberSegment";
+import { TabPanelMotion } from "../components/TabPanelMotion";
 import { AppUpdateButton } from "../components/AppUpdateButton";
 import { IosInstallDialog } from "../components/InstallAppButton";
 import { usePwaInstall } from "../hooks/usePwaInstall";
@@ -18,31 +18,65 @@ const Friends = lazy(() => import("./Friends"));
 const Groups = lazy(() => import("./Groups"));
 
 const VIEWS = [
-  { id: "overview", label: "Progress", panel: Progress },
-  { id: "report", label: "Weekly report", panel: WeeklyReport },
-  { id: "path", label: "Learning path", panel: Learning },
+  { id: "overview", label: "Progress", icon: BarChart3, panel: Progress },
+  { id: "report", label: "Weekly report", icon: FileBarChart, panel: WeeklyReport },
+  { id: "path", label: "Learning path", icon: Brain, panel: Learning },
 ];
 
 function Insights() {
   const [params, setParams] = useSearchParams();
+  const tabRefs = useRef([]);
   const index = Math.max(0, VIEWS.findIndex((v) => v.id === params.get("view")));
-  const Panel = VIEWS[index].panel;
+  const activeView = VIEWS[index];
+  const Panel = activeView.panel;
+
+  const selectView = (id) => {
+    const next = new URLSearchParams(params);
+    next.set("view", id);
+    setParams(next, { replace: true });
+  };
+
+  const onTabKeyDown = (e, idx) => {
+    let next = null;
+    if (e.key === "ArrowRight") next = (idx + 1) % VIEWS.length;
+    else if (e.key === "ArrowLeft") next = (idx - 1 + VIEWS.length) % VIEWS.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = VIEWS.length - 1;
+    if (next !== null) {
+      e.preventDefault();
+      selectView(VIEWS[next].id);
+      tabRefs.current[next]?.focus();
+    }
+  };
+
   return (
     <>
-      <div className="insights-switch">
-        <RubberSegment
-          hubId="insights"
-          ariaLabel="Insights views"
-          tabs={VIEWS}
-          activeIndex={index}
-          onSelect={(id) => {
-            const next = new URLSearchParams(params);
-            next.set("view", id);
-            setParams(next, { replace: true });
-          }}
-        />
+      <div className="learning-tabs-bar insights-tabs-bar" role="tablist" aria-label="Insights views">
+        {VIEWS.map((v, idx) => {
+          const Icon = v.icon;
+          const selected = idx === index;
+          return (
+            <button
+              key={v.id}
+              ref={(el) => { tabRefs.current[idx] = el; }}
+              type="button"
+              role="tab"
+              id={`insights-tab-${v.id}`}
+              aria-selected={selected}
+              tabIndex={selected ? 0 : -1}
+              className="learning-tab"
+              onClick={() => selectView(v.id)}
+              onKeyDown={(e) => onTabKeyDown(e, idx)}
+            >
+              <Icon size={16} />
+              <span>{v.label}</span>
+            </button>
+          );
+        })}
       </div>
-      <Panel embedded />
+      <TabPanelMotion activeKey={`insights-${activeView.id}`} labelledBy={`insights-tab-${activeView.id}`}>
+        <Panel embedded />
+      </TabPanelMotion>
     </>
   );
 }

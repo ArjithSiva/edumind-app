@@ -90,12 +90,12 @@ export default function Progress() {
 
       {Array.isArray(data.heatmap) && data.heatmap.length > 0 && (
         <Card style={{ marginBottom: 16 }}>
-          <div className="row wrap" style={{ justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 10 }}>
-            <div>
+          <div className="row wrap" style={{ justifyContent: "space-between", alignItems: "flex-start", gap: 10, marginBottom: 12 }}>
+            <div style={{ minWidth: 0, flex: "1 1 200px" }}>
               <h3 className="sec-title" style={{ margin: 0 }}>Activity Heatmap (Last 12 Weeks)</h3>
               <p className="sec-sub" style={{ margin: "2px 0 0" }}>Daily study minutes &amp; practice consistency</p>
             </div>
-            <button type="button" className="btn ghost sm no-print" onClick={() => window.print()}>
+            <button type="button" className="btn ghost sm no-print" style={{ flex: "0 0 auto" }} onClick={() => window.print()}>
               Print report
             </button>
           </div>
