@@ -6,7 +6,7 @@ import { protect } from "../middleware/auth.js";
 import { aiRateLimiter, aiDailyQuota } from "../middleware/aiGuard.js";
 import { validateBody } from "../middleware/validate.js";
 import { asyncHandler } from "../middleware/error.js";
-import { completeJSON, aiConfigured, resolveOverrideFromRequest, AIUnavailable } from "../services/ai.js";
+import { completeJSON, aiConfigured, resolveOverrideFromRequest, ANTI_INJECTION_RULES, AIUnavailable } from "../services/ai.js";
 import { quizPrompt, suggestTopicPrompt } from "../services/prompts.js";
 import { recordActivity } from "../services/activity.js";
 
@@ -56,6 +56,7 @@ router.get("/suggest-topic", aiRateLimiter, aiDailyQuota, asyncHandler(async (re
     const data = await completeJSON({
       feature: "quiz",
       userId: req.user._id,
+      system: `You suggest concise academic quiz topics. ${ANTI_INJECTION_RULES}`,
       prompt: suggestTopicPrompt(req.user, weakTopics, "quiz"),
       provider: override.provider,
       model: override.model,
@@ -95,6 +96,7 @@ router.post("/generate", aiRateLimiter, aiDailyQuota, validateBody(generateQuizS
   const data = await completeJSON({
     feature: "quiz",
     userId: req.user._id,
+    system: `You generate accurate academic quiz questions as strict JSON. ${ANTI_INJECTION_RULES}`,
     prompt: quizPrompt(topic, difficulty, count, req.user, questionType),
     provider: override.provider,
     model: override.model,

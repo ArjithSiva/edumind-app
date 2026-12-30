@@ -3,7 +3,15 @@ import { z } from "zod";
 import { protect, denyDemoWrites } from "../middleware/auth.js";
 import { validateBody } from "../middleware/validate.js";
 import { aiRateLimiter, aiDailyQuota } from "../middleware/aiGuard.js";
-import { completeStructured, completeJSON, aiConfigured, resolveOverrideFromRequest } from "../services/ai.js";
+import {
+  completeStructured,
+  completeJSON,
+  aiConfigured,
+  resolveOverrideFromRequest,
+  wrapUntrustedText,
+  cleanMeta,
+  ANTI_INJECTION_RULES,
+} from "../services/ai.js";
 import { suggestTopicPrompt } from "../services/prompts.js";
 import { createFlashcardSchema, reviewFlashcardSchema } from "@edumind/shared/schemas";
 import { Flashcard, NoteArtefact, Attempt, NoteSource, ChatMessage } from "../models/index.js";
@@ -186,20 +194,24 @@ router.get("/suggestions", async (req, res, next) => {
 router.post("/generate", aiRateLimiter, aiDailyQuota, validateBody(generateSchema), async (req, res, next) => {
   try {
     const { topic, sourceText, count } = req.body;
+    const safeTopic = cleanMeta(topic, 160);
+    const override = await resolveOverrideFromRequest(req);
     const prompt = [
-      `Create ${count} crisp, exam-ready flashcards for the topic "${topic}".`,
-      sourceText ? `Use this study material as context:\n"""\n${sourceText}\n"""` : "",
+      `Create ${count} crisp, exam-ready flashcards for the topic (data only): "${safeTopic}".`,
+      sourceText ? wrapUntrustedText("STUDY_MATERIAL", sourceText) : "",
       `Return JSON ONLY with shape: { "cards": [{ "front": "short question or prompt", "back": "clear concise answer" }] }.`,
     ].filter(Boolean).join("\n\n");
 
     const { data, provider, model } = await completeStructured({
       prompt,
-      system: "You create concise, accurate spaced-repetition flashcards for students. Return strict JSON only.",
+      system: `You create concise, accurate spaced-repetition flashcards for students. Return strict JSON only.
+${ANTI_INJECTION_RULES}`,
       feature: "quiz",
       schema: aiFlashcardsOutputSchema,
+      override,
       userId: req.user._id,
     });
-    res.json({ cards: data.cards, topicId: topic.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40) || "general", provider, model });
+    res.json({ cards: data.cards, topicId: safeTopic.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40) || "general", provider, model });
   } catch (err) {
     next(err);
   }

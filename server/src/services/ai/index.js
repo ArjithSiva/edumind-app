@@ -14,7 +14,7 @@ import {
 
 export { AIUnavailable, stripThinkingTags } from "./errors.js";
 export { getCatalog, isModelInCatalog, updateModelStatus, pickDefaultModel } from "./catalog.js";
-export { wrapUntrustedText } from "./hygiene.js";
+export { wrapUntrustedText, cleanMeta, stripUntrustedTags, ANTI_INJECTION_RULES } from "./hygiene.js";
 export { AI_ROUTES } from "./routes.config.js";
 
 export function activeProvider() {

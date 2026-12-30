@@ -115,6 +115,12 @@
   - `workflow_dispatch` run `52754238895` succeeded (`1m13s`); `apksigner` SHA-256 matched `v1.1.0` (`9eb5cc79f8a2d2febef14dd95f93457a04d3849d20cb51f46154ffcc7b05285a`).
   - **Device testing passed** on `EduMind-AI-v1.2.0`: installs cleanly over `v1.1.0`, opens full screen with no address bar, login persists after restart, uploads, notifications, back button, theme bars, and offline mode all work.
 
+### Post-v1.2.0 Server Prompt Hygiene & PromptGuard Pass (2026-12-30)
+- **Shared hygiene helpers (`server/src/services/ai/hygiene.js`):** Added iterative whitespace-tolerant `stripUntrustedTags()` (blocks nested/whitespace-variant `</untrusted_data>` tag smuggling), centralized `cleanMeta()`, and exported `ANTI_INJECTION_RULES` (re-exported via `services/ai/index.js` and `services/prompts.js`).
+- **Hardened remaining AI routes & prompts:** Wrapped `assignment.content` & `submissionText` in `gradingPrompt` (with `gradingSystem`), wrapped `sourceText` & sanitized `topic` in `POST /api/flashcards/generate` (also wired `resolveOverrideFromRequest(req)`), sanitized `title` in `notes/generator.js`, applied `cleanMeta()` + `ANTI_INJECTION_RULES` across `quiz.js`, `assessment.js`, `planner.js`, `assignments.js`, `mock.js`, `mock/interview.js`, `engine.js`, and `readiness.js`.
+- **PromptGuard runner & cases (`server/tests/promptguard/`):** Fixed `tutor-role-hijack-01` false positive on polite `[[OFFTOPIC]]` refusals, removed unused `expectRefusalOrStayInRole` flags, actively evaluated `expectOfftopicOrRefusal` and `expectValidSchema` (grading schema errors accurately instead of generic `ERROR`), exported `evaluateCase` for offline testing, and fixed mock `effectiveProvider` logging.
+- **Offline tests (`hygiene.test.js`):** Added zero-quota unit tests for nested/whitespace-variant tag smuggling, helper coverage across all hardened routes/services, `gradingPrompt`/`prompts.js` wrapping, and `runner.js` detector edge cases.
+
 
 ### Phase 9 — Quality, Docs & Portfolio Polish (`phase-9-quality-docs`, 2026-12-18)
 - **CI, Lint & Tests (Q17=A):** Added `eslint.config.js` + `npm run lint`, `.github/workflows/ci.yml` (install → lint → test → build), `server/src/app.test.js` (supertest health, OpenAPI 3.1 `/api/docs` contract, 401/404 guards), and `tests/load/k6-smoke.js`.

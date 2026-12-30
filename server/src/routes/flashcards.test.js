@@ -30,12 +30,18 @@ vi.mock("../middleware/aiGuard.js", () => ({
   aiDailyQuota: (_req, _res, next) => next(),
 }));
 
-vi.mock("../services/ai.js", () => ({
-  completeStructured: (...args) => completeStructuredMock(...args),
-  completeJSON: vi.fn(),
-  aiConfigured: () => false,
-  resolveOverrideFromRequest: async () => ({}),
-}));
+vi.mock("../services/ai.js", async () => {
+  const hygiene = await vi.importActual("../services/ai/hygiene.js");
+  return {
+    completeStructured: (...args) => completeStructuredMock(...args),
+    completeJSON: vi.fn(),
+    aiConfigured: () => false,
+    resolveOverrideFromRequest: async () => ({}),
+    cleanMeta: hygiene.cleanMeta,
+    wrapUntrustedText: hygiene.wrapUntrustedText,
+    ANTI_INJECTION_RULES: hygiene.ANTI_INJECTION_RULES,
+  };
+});
 
 vi.mock("../models/index.js", () => ({
   Flashcard: {

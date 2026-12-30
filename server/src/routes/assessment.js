@@ -3,7 +3,7 @@ import { Quiz, Task } from "../models/index.js";
 import { protect } from "../middleware/auth.js";
 import { aiRateLimiter, aiDailyQuota } from "../middleware/aiGuard.js";
 import { asyncHandler } from "../middleware/error.js";
-import { completeJSON, aiConfigured, resolveOverrideFromRequest, AIUnavailable } from "../services/ai.js";
+import { completeJSON, aiConfigured, resolveOverrideFromRequest, ANTI_INJECTION_RULES, AIUnavailable } from "../services/ai.js";
 import { quizPrompt } from "../services/prompts.js";
 import { resourcesFor } from "../services/resources.js";
 
@@ -60,6 +60,7 @@ async function makeQuestion(user, subject, difficulty, override = {}) {
   const data = await completeJSON({
     feature: "assessment",
     userId: user._id,
+    system: `You generate accurate diagnostic assessment questions as strict JSON. ${ANTI_INJECTION_RULES}`,
     prompt: quizPrompt(subject, difficulty, 1, user),
     provider: override.provider,
     model: override.model,

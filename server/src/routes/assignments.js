@@ -5,8 +5,8 @@ import { protect } from "../middleware/auth.js";
 import { aiRateLimiter, aiDailyQuota } from "../middleware/aiGuard.js";
 import { validateBody } from "../middleware/validate.js";
 import { asyncHandler } from "../middleware/error.js";
-import { complete, completeJSON, aiConfigured, resolveOverrideFromRequest, AIUnavailable } from "../services/ai.js";
-import { assignmentPrompt, suggestTopicPrompt, gradingPrompt } from "../services/prompts.js";
+import { complete, completeJSON, aiConfigured, resolveOverrideFromRequest, ANTI_INJECTION_RULES, AIUnavailable } from "../services/ai.js";
+import { assignmentPrompt, suggestTopicPrompt, gradingPrompt, gradingSystem } from "../services/prompts.js";
 import { recordActivity } from "../services/activity.js";
 
 function guessSubject(topic, subjects) {
@@ -42,6 +42,7 @@ router.get("/suggest-topic", aiRateLimiter, aiDailyQuota, asyncHandler(async (re
     const data = await completeJSON({
       feature: "assignments",
       userId: req.user._id,
+      system: `You suggest concise academic assignment topics. ${ANTI_INJECTION_RULES}`,
       prompt: suggestTopicPrompt(req.user, weakTopics, "assignment"),
       provider: override.provider,
       model: override.model,
@@ -84,6 +85,7 @@ router.post("/generate", aiRateLimiter, aiDailyQuota, validateBody(generateAssig
   const content = await complete({
     feature: "assignments",
     userId: req.user._id,
+    system: `You write clear, structured academic assignment briefs in markdown. ${ANTI_INJECTION_RULES}`,
     prompt: assignmentPrompt(brief, type, subject, difficulty, req.user),
     provider: override.provider,
     model: override.model,
@@ -127,6 +129,7 @@ router.post("/:id/submit", aiRateLimiter, aiDailyQuota, validateBody(submitAssig
   const data = await completeJSON({
     feature: "grading",
     userId: req.user._id,
+    system: gradingSystem,
     prompt: gradingPrompt(a, text),
     provider: override.provider,
     model: override.model,

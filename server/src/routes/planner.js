@@ -5,7 +5,7 @@ import { protect } from "../middleware/auth.js";
 import { aiRateLimiter, aiDailyQuota } from "../middleware/aiGuard.js";
 import { validateBody } from "../middleware/validate.js";
 import { asyncHandler } from "../middleware/error.js";
-import { completeJSON, aiConfigured, resolveOverrideFromRequest, AIUnavailable } from "../services/ai.js";
+import { completeJSON, aiConfigured, resolveOverrideFromRequest, ANTI_INJECTION_RULES, AIUnavailable } from "../services/ai.js";
 import { plannerPrompt } from "../services/prompts.js";
 import { resourcesFor, sanitizeResources } from "../services/resources.js";
 import { recordActivity } from "../services/activity.js";
@@ -54,6 +54,7 @@ router.post("/generate", aiRateLimiter, aiDailyQuota, validateBody(generatePlanS
   const data = await completeJSON({
     feature: "planner",
     userId: req.user._id,
+    system: `You build structured study plans as strict JSON. ${ANTI_INJECTION_RULES}`,
     prompt: plannerPrompt(req.user, weakNames, days),
     provider: override.provider,
     model: override.model,

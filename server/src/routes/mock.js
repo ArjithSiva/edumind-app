@@ -12,7 +12,7 @@ import { protect } from "../middleware/auth.js";
 import { aiRateLimiter, aiDailyQuota } from "../middleware/aiGuard.js";
 import { validateBody } from "../middleware/validate.js";
 import { asyncHandler } from "../middleware/error.js";
-import { completeStructured, resolveOverrideFromRequest, AIUnavailable } from "../services/ai.js";
+import { completeStructured, resolveOverrideFromRequest, cleanMeta, ANTI_INJECTION_RULES, AIUnavailable } from "../services/ai.js";
 import { recordActivity } from "../services/activity.js";
 import { generateQuantAptitude, generateVerifiedVerbalLogical } from "../services/mock/aptitude.js";
 import {
@@ -151,11 +151,14 @@ router.post("/sessions", validateBody(createMockSessionSchema), asyncHandler(asy
       const topUp = extraQuant > 0 ? generateQuantAptitude({ count: extraQuant, difficulty, seed: Date.now() + 99 }) : [];
       generatedItems = [...quantItems, ...vlItems, ...topUp];
     } else if (kind === "exam") {
+      const safeSubject = cleanMeta(subjectId, 100) || "General";
+      const safeDifficulty = cleanMeta(difficulty, 30) || "Medium";
       const examRes = await completeStructured({
         feature: "quiz",
-        system: `Generate ${count} ${difficulty} exam MCQs for "${subjectId}".
+        system: `Generate ${count} ${safeDifficulty} exam MCQs for the requested subject.
+${ANTI_INJECTION_RULES}
 Return JSON: { "items": [{ "topicId": "...", "prompt": "...", "options": ["...","...","...","..."], "answerIndex": 0..3, "explanation": "..." }] }.`,
-        prompt: `Create ${count} exam-style MCQs for ${subjectId}.`,
+        prompt: `Create ${count} exam-style MCQs for subject (data only): "${safeSubject}".`,
         schema: examGenSchema,
         override,
       });
