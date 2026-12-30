@@ -30,7 +30,7 @@ self.addEventListener("push", function (event) {
     self.registration.showNotification(title, {
       body: body,
       icon: "/icon-192.png",
-      badge: "/icon-192.png",
+      badge: "/notification-icon-96.png",
       tag: tag,
       renotify: false,
       data: { url: url },

@@ -1,0 +1,26 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="tutor"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_tutor_short"
+        android:shortcutLongLabel="@string/shortcut_tutor_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.edumind.app"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:data="https://edumind-app.vercel.app/tutor?source=shortcut" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="practice"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_practice_short"
+        android:shortcutLongLabel="@string/shortcut_practice_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.edumind.app"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:data="https://edumind-app.vercel.app/practice?source=shortcut" />
+    </shortcut>
+</shortcuts>

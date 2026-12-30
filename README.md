@@ -186,7 +186,8 @@ Steps 3–5 are the pitch. Everything else is table stakes.
 
 EduMind AI can be installed on your phone or desktop from `https://edumind-app.vercel.app/`:
 
-- **Android (Chrome):** Menu → **Install app** (or tap the Dashboard install banner). Launches standalone with the EduMind book logo icon, app shortcuts, and offline read-only access to your saved dashboard, planner, and progress.
+- **Android (Chrome):** Menu → **Install app** (or tap the Dashboard install banner). Launches standalone with the EduMind book logo icon, Tutor & Practice app shortcuts, and offline read-only access to your saved dashboard, planner, and progress.
+- **Android APK (Bubblewrap TWA):** The `android-twa/` project wraps `https://edumind-app.vercel.app` as package `com.edumind.app` with theme-aware splash/status bars, notification delegation, monochrome notification icon, Digital Asset Links (`/.well-known/assetlinks.json`), and a precached `/offline.html` fallback asset. Built and published via `.github/workflows/android-release.yml` (using `versionCode = major * 10000 + minor * 100 + patch`). The former Flutter app is archived at `archive/mobile-flutter/`.
 - **iPhone / iPad (Safari):** Tap **Share** → **Add to Home Screen**. *(Note: iOS installed web apps use separate storage from Safari, so you'll sign in once inside the installed app.)*
 - **Desktop (Chrome / Edge):** Click the install icon in the address bar.
 
@@ -237,6 +238,8 @@ client/src/
 - Quiz answer keys are stripped before questions reach the browser — grading is server-side only, so you can't read the answers out of devtools
 - Serverless-safe rate limiting on auth (40 per 15 min), `ai-check` (5 per min), and user-keyed AI routes (`AI_RATE_LIMIT_PER_MIN`, plus daily caps `AI_DAILY_USER_LIMIT` / `AI_DAILY_DEMO_LIMIT`), backed by Upstash Redis when configured or atomic MongoDB buckets (`RateLimitBucket` / `AiQuota`) otherwise
 - Model output is HTML-escaped before rendering, so a prompt injection can't inject markup
+- Untrusted inputs (`STUDENT_NOTES`, `CANDIDATE_ANSWER`, `STUDENT_MESSAGE`, `CONVERSATION_HISTORY`) are wrapped via `wrapUntrustedText(label, text)` with delimiter escaping and anti-override/anti-leak system rules
+- **PromptGuard (developer tests):** `npm --workspace=server run test:promptguard -- --dry-run` validates the versioned injection suite (`server/tests/promptguard/cases.v1.json`) for Tutor and Library without burning AI quota; live runs require `PROMPTGUARD_ALLOW_LIVE=1` and `PROMPTGUARD_TEST_USER_EMAIL`. Offline hygiene unit tests (`server/tests/promptguard/hygiene.test.js`) run inside `npm test`.
 - Every route scopes queries to `req.user._id` — one account can't read another's data
 
 ## Editing the demo data

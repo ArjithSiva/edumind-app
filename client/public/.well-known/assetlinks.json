@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.edumind.app",
+      "sha256_cert_fingerprints": [
+        "9E:B5:CC:79:F8:A2:D2:FE:BE:F1:4D:D9:5F:93:45:7A:04:D3:84:9D:20:CB:51:F4:61:54:FF:CC:7B:05:28:5A"
+      ]
+    }
+  }
+]

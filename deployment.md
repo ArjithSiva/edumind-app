@@ -163,3 +163,37 @@ Rate limiting uses Upstash Redis when `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDI
 2. Vercel (server): `CLIENT_URL=https://edumind-app.vercel.app`; `MAIL_API_KEY` must belong to the Resend account whose address receives the mail (until you own a domain).
 3. Redeploy both projects, then on the phone accept "New version available" once. Later updates can use Me → Update app.
 4. On the phone check: pinch and long-press do nothing in the installed app but work in the browser; pull down to refresh.
+
+## Android TWA Deployment & Signing (`android-twa/`, 2026-12-30)
+
+- **Package:** `com.edumind.app` wrapping `https://edumind-app.vercel.app/?source=pwa`
+- **Version code formula:** `major * 10000 + minor * 100 + patch` (e.g., `v1.2.0` → `10200`; supersedes Flutter `v1.1.0` `versionCode=1`).
+- **Digital Asset Links:** `client/public/.well-known/assetlinks.json` is served with `Content-Type: application/json` and excluded from both `client/vercel.json` SPA rewrites and Workbox `navigateFallbackDenylist`.
+- **Signing secrets (GitHub Actions on `ArjithSiva/edumind-app` — names only, never values):**
+  - `ANDROID_KEYSTORE_BASE64`
+  - `ANDROID_KEYSTORE_PASSWORD`
+  - `ANDROID_KEY_ALIAS`
+  - `ANDROID_KEY_PASSWORD`
+- **Local Gradle signing:** Provide `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` env vars, or a gitignored `android-twa/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`). Never commit keystores or passwords.
+- **Post-deploy verification:**
+  1. `curl -i https://edumind-app.vercel.app/.well-known/assetlinks.json` → `200 OK`, `Content-Type: application/json`, contains `com.edumind.app` and release cert SHA-256 (no rewrite override to `index.html`).
+  2. `curl -i https://edumind-app.vercel.app/manifest.webmanifest` → `200 OK`, `background_color: "#0a0e1c"`, 2 shortcuts (Tutor, Practice).
+  3. `curl -i https://edumind-app.vercel.app/offline.html` → `200 OK`, `text/html` (precached fallback asset, not an auto-redirected cold-launch screen).
+- **Android release CI (`.github/workflows/android-release.yml`):**
+  - Triggers on `v*` semver tags (e.g. `v1.2.0` → `versionCode = 10200`) or `workflow_dispatch` (optional `version_tag` input).
+  - Fails fast if any of the 4 GitHub Secrets above is missing — no debug-signing fallback.
+  - Uses Gradle `8.9` (`gradle/actions/setup-gradle@v4`) with AGP `8.7.3`, Android SDK 35, and `apksigner verify --print-certs`.
+  - First compile test runs on GitHub Actions (no local Gradle/SDK `build-tools` installed on Windows).
+- **Phase 3 device-testing checklist (after pushing & deploying):**
+  1. Installs over Flutter `v1.1.0` APK (`versionCode 10200 > 1`, matching release key) without uninstalling.
+  2. Opens full screen with **no Chrome address bar** (Digital Asset Links verified).
+  3. Check light/dark splash, status bar, and navigation bar readability / edge-to-edge appearance on Android 15/16 (`androidbrowserhelper:2.5.0`).
+  4. Login persists after force-stop & reopen.
+  5. File/image uploads work in Notes and Avatar settings.
+  6. Push notifications arrive with crisp monochrome icon (no blank white square), and tapping opens the target route.
+  7. Android hardware/gesture Back button navigates in-app before exiting.
+  8. Offline behavior: cached SPA shell + IndexedDB study data + inline offline banner work with internet off; `/offline.html` is reachable as a precached fallback asset (not an auto-redirected cold-launch screen).
+- **PromptGuard developer test env var names (local/test only, never prod):**
+  - `PROMPTGUARD_ALLOW_LIVE` (`1` to opt into live provider calls)
+  - `PROMPTGUARD_TEST_USER_EMAIL` (explicit test account label; runner refuses live runs if unset or `NODE_ENV=production`)
+  - Or run safely with `AI_PROVIDER=mock` / `--dry-run`.

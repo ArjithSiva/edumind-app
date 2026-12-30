@@ -12,3 +12,9 @@ dist/
 mobile/android/key.properties
 mobile/build/
 mobile/.dart_tool/
+archive/mobile-flutter/android/key.properties
+archive/mobile-flutter/build/
+archive/mobile-flutter/.dart_tool/
+
+# PromptGuard reports
+server/tests/promptguard/reports/

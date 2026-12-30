@@ -1,0 +1,23 @@
+<resources>
+    <string name="appName" translatable="false">EduMind AI</string>
+    <string name="launcherName" translatable="false">EduMind</string>
+    <string name="hostName" translatable="false">edumind-app.vercel.app</string>
+    <string name="launchUrl" translatable="false">https://edumind-app.vercel.app/?source=pwa</string>
+    <string name="webManifestUrl" translatable="false">https://edumind-app.vercel.app/manifest.webmanifest</string>
+    <string name="providerAuthority" translatable="false">com.edumind.app.fileprovider</string>
+    <string name="fallbackType" translatable="false">customtabs</string>
+    <string name="orientation" translatable="false">default</string>
+    <string name="generatorApp" translatable="false">bubblewrap-cli</string>
+    <string name="shortcut_tutor_short" translatable="false">Tutor</string>
+    <string name="shortcut_tutor_long" translatable="false">Ask the tutor</string>
+    <string name="shortcut_practice_short" translatable="false">Practice</string>
+    <string name="shortcut_practice_long" translatable="false">Practice &amp; quizzes</string>
+    <string name="assetStatements" translatable="false">[{
+        \"relation\": [\"delegate_permission/common.handle_all_urls\"],
+        \"target\": {
+            \"namespace\": \"web\",
+            \"site\": \"https://edumind-app.vercel.app\"
+        }
+    }]</string>
+    <integer name="splashScreenFadeOutDuration">300</integer>
+</resources>

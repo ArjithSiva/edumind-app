@@ -1,0 +1,62 @@
+{
+  "packageId": "com.edumind.app",
+  "host": "edumind-app.vercel.app",
+  "name": "EduMind AI",
+  "launcherName": "EduMind",
+  "display": "standalone",
+  "themeColor": "#152253",
+  "themeColorDark": "#0d1226",
+  "navigationColor": "#f4f6fc",
+  "navigationColorDark": "#0a0e1c",
+  "navigationDividerColor": "#e4e9f4",
+  "navigationDividerColorDark": "#222b45",
+  "backgroundColor": "#0a0e1c",
+  "enableNotifications": true,
+  "startUrl": "/?source=pwa",
+  "iconUrl": "https://edumind-app.vercel.app/icon-512.png",
+  "maskableIconUrl": "https://edumind-app.vercel.app/icon-maskable-512.png",
+  "monochromeIconUrl": "https://edumind-app.vercel.app/notification-icon-96.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./upload-keystore.jks",
+    "alias": ""
+  },
+  "appVersionName": "1.2.0",
+  "appVersionCode": 10200,
+  "shortcuts": [
+    {
+      "name": "Ask the tutor",
+      "shortName": "Tutor",
+      "url": "https://edumind-app.vercel.app/tutor?source=shortcut",
+      "chosenIconUrl": "https://edumind-app.vercel.app/icon-192.png"
+    },
+    {
+      "name": "Practice & quizzes",
+      "shortName": "Practice",
+      "url": "https://edumind-app.vercel.app/practice?source=shortcut",
+      "chosenIconUrl": "https://edumind-app.vercel.app/icon-192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://edumind-app.vercel.app/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://edumind-app.vercel.app/",
+  "minSdkVersion": 21,
+  "orientation": "default",
+  "fingerprints": [
+    {
+      "name": "Release keystore",
+      "value": "9E:B5:CC:79:F8:A2:D2:FE:BE:F1:4D:D9:5F:93:45:7A:04:D3:84:9D:20:CB:51:F4:61:54:FF:CC:7B:05:28:5A"
+    }
+  ],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "appVersion": "1.2.0"
+}

@@ -1,0 +1,18 @@
+# Keystores and signing secrets — NEVER commit
+*.jks
+*.keystore
+key.properties
+local.properties
+
+# Gradle & build outputs
+.gradle/
+build/
+app/build/
+*.apk
+*.aab
+*.idsig
+*.sha256
+
+# IDE
+.idea/
+*.iml

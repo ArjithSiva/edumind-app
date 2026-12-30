@@ -7,7 +7,7 @@ import { aiRateLimiter, aiDailyQuota } from "../middleware/aiGuard.js";
 import { validateBody } from "../middleware/validate.js";
 import { asyncHandler } from "../middleware/error.js";
 import { complete, streamComplete, aiConfigured, resolveOverrideFromRequest, AIUnavailable } from "../services/ai.js";
-import { tutorSystem, detectTopicKeyword, isLikelyJunkQuestion } from "../services/prompts.js";
+import { tutorSystem, detectTopicKeyword, isLikelyJunkQuestion, wrapUntrustedText } from "../services/prompts.js";
 import { resourcesFor, sanitizeResources } from "../services/resources.js";
 import { recordActivity } from "../services/activity.js";
 
@@ -119,13 +119,17 @@ router.post("/ask", aiRateLimiter, aiDailyQuota, validateBody(askTutorSchema), a
 
   const context = history.reverse().slice(0, -1)
     .map((m) => `${m.role === "user" ? "Student" : "Tutor"}: ${m.content}`).join("\n\n");
+  const wrappedQuestion = wrapUntrustedText("STUDENT_MESSAGE", trimmed);
+  const promptText = context
+    ? `${wrapUntrustedText("CONVERSATION_HISTORY", context)}\n\n${wrappedQuestion}`
+    : wrappedQuestion;
 
   const override = await resolveOverrideFromRequest(req);
   const { text: rawAnswer, provider, model } = await complete({
     feature: "tutor",
     userId: req.user._id,
     system: tutorSystem(req.user, { weakTopics, focusSubject: subject, focusTopic: topic }),
-    prompt: context ? `Earlier in this conversation:\n${context}\n\nNow the student asks: ${trimmed}` : trimmed,
+    prompt: promptText,
     provider: override.provider,
     model: override.model,
     withMeta: true,
@@ -227,11 +231,16 @@ router.post("/ask/stream", aiRateLimiter, aiDailyQuota, validateBody(askTutorSch
 
   let sentMeta = false;
   try {
+    const wrappedQuestion = wrapUntrustedText("STUDENT_MESSAGE", trimmed);
+    const promptText = context
+      ? `${wrapUntrustedText("CONVERSATION_HISTORY", context)}\n\n${wrappedQuestion}`
+      : wrappedQuestion;
+
     const result = await streamComplete({
       feature: "tutor",
       userId: req.user._id,
       system: tutorSystem(req.user, { weakTopics, focusSubject: subject, focusTopic: topic }),
-      prompt: context ? `Earlier in this conversation:\n${context}\n\nNow the student asks: ${trimmed}` : trimmed,
+      prompt: promptText,
       provider: override.provider,
       model: override.model,
       signal: controller.signal,

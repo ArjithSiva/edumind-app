@@ -1,0 +1,70 @@
+plugins {
+    id "com.android.application"
+}
+
+def keystoreProps = new Properties()
+def keystorePropsFile = rootProject.file("key.properties")
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+
+def envStorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+def envStorePass = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+def envKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
+def envKeyPass = System.getenv("ANDROID_KEY_PASSWORD")
+
+def resolvedStoreFile = envStorePath ?: keystoreProps.getProperty("storeFile")
+def resolvedStorePass = envStorePass ?: keystoreProps.getProperty("storePassword")
+def resolvedKeyAlias = envKeyAlias ?: keystoreProps.getProperty("keyAlias")
+def resolvedKeyPass = envKeyPass ?: keystoreProps.getProperty("keyPassword")
+def hasReleaseSigning = resolvedStoreFile && resolvedStorePass && resolvedKeyAlias && resolvedKeyPass
+
+def resolvedVersionCode = project.hasProperty("twaVersionCode")
+        ? Integer.parseInt(project.property("twaVersionCode").toString())
+        : 10200
+def resolvedVersionName = project.hasProperty("twaVersionName")
+        ? project.property("twaVersionName").toString()
+        : "1.2.0"
+
+android {
+    namespace "com.edumind.app"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.edumind.app"
+        minSdk 21
+        targetSdk 35
+        versionCode resolvedVersionCode
+        versionName resolvedVersionName
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile file(resolvedStoreFile)
+                storePassword resolvedStorePass
+                keyAlias resolvedKeyAlias
+                keyPassword resolvedKeyPass
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.5.0"
+}

@@ -14,7 +14,8 @@
     "db:indexes": "node src/db/indexes.js",
     "db:migrate": "node src/db/migrate.js",
     "test": "vitest run",
-    "test:prompts": "node src/services/prompts.live.js"
+    "test:prompts": "node src/services/prompts.live.js",
+    "test:promptguard": "node tests/promptguard/runner.js"
   },
   "dependencies": {
     "@edumind/shared": "*",

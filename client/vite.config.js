@@ -11,7 +11,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "prompt",
-      includeAssets: ["favicon.svg", "favicon-32.png", "apple-touch-icon-180.png", "push-sw.js"],
+      includeAssets: ["favicon.svg", "favicon-32.png", "apple-touch-icon-180.png", "notification-icon-96.png", "offline.html", "push-sw.js"],
       manifest: {
         name: "EduMind AI",
         short_name: "EduMind",
@@ -25,7 +25,7 @@ export default defineConfig({
         categories: ["education", "productivity"],
         description: "EduMind AI — a personalized learning platform that adapts to how you actually perform.",
         theme_color: "#152253",
-        background_color: "#0b1630",
+        background_color: "#0a0e1c",
         icons: [
           { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
           { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
@@ -33,15 +33,14 @@ export default defineConfig({
         ],
         shortcuts: [
           { name: "Ask the tutor", short_name: "Tutor", url: "/tutor?source=shortcut", icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }] },
-          { name: "Start a quiz", short_name: "Quiz", url: "/quiz?source=shortcut", icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }] },
-          { name: "Today's plan", short_name: "Planner", url: "/planner?source=shortcut", icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }] },
+          { name: "Practice & quizzes", short_name: "Practice", url: "/practice?source=shortcut", icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }] },
         ],
       },
       workbox: {
         importScripts: ["/push-sw.js"],
         cleanupOutdatedCaches: true,
         navigateFallback: "/index.html",
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/\.well-known\//, /^\/offline\.html$/],
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2,woff}"],
         runtimeCaching: [
           // Workbox matches RegExps against the FULL URL, so use pathname-based matchers.

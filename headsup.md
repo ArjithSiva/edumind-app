@@ -80,6 +80,35 @@
 - Phase 4: health, model registry and storage panels; AI flashcards; offline mode; card redesign (show 2-3 options first).
 - Retention: warn at 60 days inactive, delete the user's data at 90 days, even if the warning cannot be delivered. Admins exempt. Delete only unused Cloudinary files older than 30 days.
 
+### Bubblewrap TWA Pivot — Phase 1 Audit & Phase 2 Setup (2026-12-30)
+- **Locked decisions (supersedes Flutter Phase 2):**
+  - One product everywhere: Android APK (`com.edumind.app`) becomes a Bubblewrap Trusted Web Activity (TWA) wrapping `https://edumind-app.vercel.app`. `mobile/` will be archived (not deleted) in Phase 3; no Flutter-only features to keep.
+  - Signing: Existing release keystore stored in GitHub Secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) on `ArjithSiva/edumind-app`.
+  - Verified `EduMind-AI-v1.1.0.apk` binary: `package=com.edumind.app`, `versionCode=1`, `versionName=1.0.0`, APK Signature Scheme v2, Owner `CN=Arjith A, O=Nanotec Solutions, C=In`, cert SHA-256 `9E:B5:CC:79:F8:A2:D2:FE:BE:F1:4D:D9:5F:93:45:7A:04:D3:84:9D:20:CB:51:F4:61:54:FF:CC:7B:05:28:5A`.
+  - Versioning: `major * 10000 + minor * 100 + patch` (starting at `10200` for `v1.2.0`).
+  - Design choices: Option A splash & status bar (follow theme tokens with `values/` + `values-night/`), Option A minimal self-contained `offline.html`, shortcuts for **Tutor** (`/tutor?source=shortcut`) and **Practice** (`/practice?source=shortcut`), Option A PromptGuard (versioned `cases.v1.json` + standalone runner + offline Vitest unit tests, Phase 4).
+- **Phase 2 changes:**
+  - Added `client/public/.well-known/assetlinks.json` (verified SHA-256 for `com.edumind.app`).
+  - Added `client/public/offline.html` (self-contained themed fallback matching `tokens.css` light/dark, current logo inline, zero external requests).
+  - Updated `client/vite.config.js`: added `/^\/\.well-known\//` and `/^\/offline\.html$/` to `navigateFallbackDenylist`, included `offline.html` & `notification-icon-96.png` in `includeAssets`, aligned `background_color` to `#0a0e1c`, and narrowed `shortcuts` to Tutor & Practice.
+  - Updated `client/vercel.json`: explicit `Content-Type: application/json` + `Cache-Control` for `/.well-known/assetlinks.json` and excluded `\\.well-known/` from SPA fallback rewrite.
+  - Added `notification-icon-96.png` generation in `client/scripts/generate-icons.mjs` (monochrome white silhouette) and used it as `badge` in `client/public/push-sw.js` to avoid blank white notification squares on Android.
+  - Created `android-twa/` Bubblewrap project (`twa-manifest.json`, Gradle files with env-var / gitignored `key.properties` signing and zero local paths/secrets, `AndroidManifest.xml` with `POST_NOTIFICATIONS` + `DelegationService`, `values/` + `values-night/` + `values-v27/` + `values-night-v27/` colors & styles, `xml/shortcuts.xml`, icons generated via `client/scripts/generate-twa-icons.mjs`).
+- **Phase 3 changes (2026-12-30):**
+  - Rewrote `.github/workflows/android-release.yml` to build `android-twa/` with Java 17 + Android SDK (`platforms;android-35`, `build-tools;35.0.0`) + Gradle `8.9` (`gradle/actions/setup-gradle@v4`, compatible with AGP `8.7.3`).
+  - Derives `versionCode = major * 10000 + minor * 100 + patch` from `vX.Y.Z` tag (rejects non-semver tags or `versionCode <= 1`) and passes `-PtwaVersionCode` / `-PtwaVersionName` to Gradle.
+  - Fails fast if any of `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, or `ANDROID_KEY_PASSWORD` is missing (zero debug-signing fallback); decodes keystore into `$RUNNER_TEMP/edumind-release.jks`, verifies signature with `apksigner verify --print-certs`, and removes it in an `if: always()` step.
+  - Publishes `EduMind-AI-${tag}.apk`, `.sha256`, and `EduMind-AI.apk` alias to GitHub Releases.
+  - Archived `mobile/` → `archive/mobile-flutter/` (`git mv`, no deletion) with `archive/mobile-flutter/ARCHIVED.md`. Confirmed root `package.json`, `ci.yml`, and `eslint.config.js` exclude archived Flutter files.
+  - Visually verified regenerated `apple-touch-icon-180.png`, `icon-maskable-512.png`, and `notification-icon-96.png` preserve current logo framing and maskable safe zone.
+  - Note: First real Gradle APK compile test must run on GitHub Actions (`workflow_dispatch`) because local Windows environment has no Gradle / Android SDK `build-tools`.
+- **Phase 4 changes (2026-12-30):**
+  - Fixed swapped `wrapUntrustedText(label, text)` arguments in `server/src/services/notes/generator.js` (`"STUDENT_NOTES"`) and `server/src/services/mock/interview.js` (`"CANDIDATE_ANSWER"`).
+  - Hardened `server/src/services/prompts.js` (`cleanMeta()` sanitization for `weakTopics`/`focusSubject`/`focusTopic`, explicit anti-override/anti-system-prompt-leak directive in `SCOPE_AND_CODE_RULES`) and wrapped conversation history + student message in `server/src/routes/tutor.js` (`/ask` and `/ask/stream`).
+  - Added `noFailover` and `noRetry` flags to `server/src/services/ai/index.js` (`buildChain`, `complete`, `completeStructured`) and `generateNoteArtefact()` so PromptGuard caps each case to `maxAttempts: 1` (zero cross-provider failover or corrective retries).
+  - Added developer-only PromptGuard suite: `server/tests/promptguard/cases.v1.json` (5 Tutor injection, 4 Library injection, 2 benign controls), `server/tests/promptguard/runner.js` (`npm --workspace=server run test:promptguard`, requiring `PROMPTGUARD_ALLOW_LIVE=1` + `PROMPTGUARD_TEST_USER_EMAIL` or `AI_PROVIDER=mock`, supporting `--dry-run`, `--max-calls`, `--provider`, `--report json|md`), and offline Vitest unit tests `server/tests/promptguard/hygiene.test.js`.
+  - Gitignored `server/tests/promptguard/reports/` and updated `README.md`, `headsup.md`, and `deployment.md`.
+
 
 ### Phase 9 — Quality, Docs & Portfolio Polish (`phase-9-quality-docs`, 2026-12-18)
 - **CI, Lint & Tests (Q17=A):** Added `eslint.config.js` + `npm run lint`, `.github/workflows/ci.yml` (install → lint → test → build), `server/src/app.test.js` (supertest health, OpenAPI 3.1 `/api/docs` contract, 401/404 guards), and `tests/load/k6-smoke.js`.

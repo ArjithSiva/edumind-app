@@ -1,25 +1,80 @@
-name: Android Release APK
+name: Android Release APK (TWA)
 
 on:
   push:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      version_tag:
+        description: "Semver tag to derive versionCode/versionName (e.g. v1.2.0)"
+        required: false
+        default: "v1.2.0"
 
 permissions:
   contents: write
 
 jobs:
-  build-android:
-    name: Build & Publish Android APK
+  build-twa:
+    name: Build & Publish Android TWA APK
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: mobile
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Derive versionName and versionCode from semver tag
+        id: version
+        env:
+          INPUT_TAG: ${{ github.event.inputs.version_tag }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          if [ "$REF_TYPE" = "tag" ]; then
+            TAG="$REF_NAME"
+          else
+            TAG="${INPUT_TAG:-v1.2.0}"
+          fi
+
+          if [[ ! "$TAG" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::Tag '$TAG' must match semver vMAJOR.MINOR.PATCH (e.g. v1.2.0)."
+            exit 1
+          fi
+
+          MAJOR="${BASH_REMATCH[1]}"
+          MINOR="${BASH_REMATCH[2]}"
+          PATCH="${BASH_REMATCH[3]}"
+          VERSION_NAME="${MAJOR}.${MINOR}.${PATCH}"
+          VERSION_CODE=$((MAJOR * 10000 + MINOR * 100 + PATCH))
+
+          if [ "$VERSION_CODE" -le 1 ]; then
+            echo "::error::Derived versionCode ($VERSION_CODE) must be > 1 to upgrade over Flutter v1.1.0 (versionCode 1)."
+            exit 1
+          fi
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "Derived $TAG -> versionName=$VERSION_NAME versionCode=$VERSION_CODE"
+
+      - name: Verify release signing secrets are present
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          MISSING=""
+          [ -z "$KEYSTORE_BASE64" ] && MISSING="$MISSING ANDROID_KEYSTORE_BASE64"
+          [ -z "$KEYSTORE_PASSWORD" ] && MISSING="$MISSING ANDROID_KEYSTORE_PASSWORD"
+          [ -z "$KEY_ALIAS" ] && MISSING="$MISSING ANDROID_KEY_ALIAS"
+          [ -z "$KEY_PASSWORD" ] && MISSING="$MISSING ANDROID_KEY_PASSWORD"
+
+          if [ -n "$MISSING" ]; then
+            echo "::error::Missing required Android signing secrets:$MISSING. Refusing to produce a debug-signed APK."
+            exit 1
+          fi
+          echo "All 4 Android signing secrets are present."
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -27,85 +82,83 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Flutter (stable)
-        uses: subosito/flutter-action@v2
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK platform and build-tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle 8.9 (compatible with AGP 8.7.3)
+        uses: gradle/actions/setup-gradle@v4
         with:
-          channel: stable
-          cache: true
+          gradle-version: "8.9"
 
-      - name: Install Flutter dependencies
-        run: flutter pub get
-
-      - name: Analyze Dart code
-        run: flutter analyze
-
-      - name: Run Flutter tests
-        run: flutter test
-
-      - name: Configure Android signing keystore (if secrets are set)
-        id: signing
+      - name: Decode release keystore into RUNNER_TEMP
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "$KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
-            cat <<EOF > android/key.properties
-          storeFile=upload-keystore.jks
-          storePassword=$KEYSTORE_PASSWORD
-          keyAlias=$KEY_ALIAS
-          keyPassword=$KEY_PASSWORD
-          EOF
-            echo "signed=true" >> "$GITHUB_OUTPUT"
-            echo "Configured release signing keystore."
-          else
-            echo "signed=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Android signing secrets are not all set. Building with debug fallback signing for testing."
-          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/edumind-release.jks"
+          test -s "$RUNNER_TEMP/edumind-release.jks"
 
-      - name: Build Android APK
+      - name: Build signed release TWA APK
+        working-directory: android-twa
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/edumind-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          flutter build apk --release --dart-define=API_BASE_URL=https://edumind-app-ten.vercel.app
+          gradle --no-daemon assembleRelease \
+            -PtwaVersionCode="${{ steps.version.outputs.version_code }}" \
+            -PtwaVersionName="${{ steps.version.outputs.version_name }}"
+
+      - name: Verify APK is signed (not unsigned/corrupt)
+        run: |
+          APK_PATH="android-twa/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK_PATH"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK_PATH"
 
       - name: Prepare release asset and SHA-256 checksum
         id: asset
         run: |
-          APK_NAME="EduMind-AI-${GITHUB_REF_NAME}.apk"
-          cp build/app/outputs/flutter-apk/app-release.apk "$APK_NAME"
-          cp build/app/outputs/flutter-apk/app-release.apk EduMind-AI.apk
-          sha256sum "$APK_NAME" > "${APK_NAME}.sha256"
-          CHECKSUM=$(awk '{print $1}' "${APK_NAME}.sha256")
+          TAG="${{ steps.version.outputs.tag }}"
+          APK_NAME="EduMind-AI-${TAG}.apk"
+          mkdir -p dist-apk
+          cp android-twa/app/build/outputs/apk/release/app-release.apk "dist-apk/${APK_NAME}"
+          cp android-twa/app/build/outputs/apk/release/app-release.apk "dist-apk/EduMind-AI.apk"
+          (cd dist-apk && sha256sum "${APK_NAME}" > "${APK_NAME}.sha256")
+          CHECKSUM=$(awk '{print $1}' "dist-apk/${APK_NAME}.sha256")
           echo "apk_name=$APK_NAME" >> "$GITHUB_OUTPUT"
           echo "sha256=$CHECKSUM" >> "$GITHUB_OUTPUT"
 
-      - name: Clean up signing files
+      - name: Clean up release keystore from runner
         if: always()
-        run: |
-          rm -f android/app/upload-keystore.jks android/key.properties
+        run: rm -f "$RUNNER_TEMP/edumind-release.jks"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
         with:
-          name: EduMind-AI-${{ github.ref_name }}
+          name: EduMind-AI-${{ steps.version.outputs.tag }}
           path: |
-            mobile/${{ steps.asset.outputs.apk_name }}
-            mobile/${{ steps.asset.outputs.apk_name }}.sha256
+            dist-apk/${{ steps.asset.outputs.apk_name }}
+            dist-apk/${{ steps.asset.outputs.apk_name }}.sha256
+            dist-apk/EduMind-AI.apk
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v3
         with:
-          name: EduMind AI ${{ github.ref_name }}
+          name: EduMind AI ${{ steps.version.outputs.tag }}
           generate_release_notes: true
           body: |
-            Download `EduMind-AI-${{ github.ref_name }}.apk` (or permanent link `EduMind-AI.apk`) and install it on your Android device.
+            Download `${{ steps.asset.outputs.apk_name }}` (or permanent link `EduMind-AI.apk`) and install it on your Android device.
 
-            - **Signing:** ${{ steps.signing.outputs.signed == 'true' && 'Signed release build' || 'Debug-signed test build (configure signing secrets for production)' }}
-            - **Backend:** `https://edumind-app-ten.vercel.app`
-            - **SHA-256:** `${{ steps.asset.outputs.sha256 }}`
+            - **Type:** Bubblewrap Trusted Web Activity (`com.edumind.app`)
+            - **Version:** `${{ steps.version.outputs.version_name }}` (`versionCode ${{ steps.version.outputs.version_code }}`)
+            - **Signing:** Signed release build
+            - **Web app:** `https://edumind-app.vercel.app`
+            - **File SHA-256:** `${{ steps.asset.outputs.sha256 }}`
           files: |
-            mobile/${{ steps.asset.outputs.apk_name }}
-            mobile/${{ steps.asset.outputs.apk_name }}.sha256
-            mobile/EduMind-AI.apk
+            dist-apk/${{ steps.asset.outputs.apk_name }}
+            dist-apk/${{ steps.asset.outputs.apk_name }}.sha256
+            dist-apk/EduMind-AI.apk

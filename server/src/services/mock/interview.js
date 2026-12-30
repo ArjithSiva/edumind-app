@@ -86,7 +86,7 @@ Return JSON: { "referenceAnswer": "..." }`,
   });
 
   const referenceAnswer = refRes.data.referenceAnswer;
-  const wrappedAnswer = wrapUntrustedText(answer, "CANDIDATE_ANSWER");
+  const wrappedAnswer = wrapUntrustedText("CANDIDATE_ANSWER", answer);
 
   const evalRes = await completeStructured({
     feature: "grading",

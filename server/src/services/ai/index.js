@@ -76,7 +76,7 @@ export async function resolveOverrideFromRequest(req) {
   return { provider: providerId, model: reqModel };
 }
 
-async function buildChain({ feature, provider, model }) {
+async function buildChain({ feature, provider, model, noFailover = false }) {
   if (activeProvider() === "mock") {
     return [{ provider: "mock", model: "mock-1" }];
   }
@@ -96,6 +96,10 @@ async function buildChain({ feature, provider, model }) {
       provider: route.primary,
       model: model || (await pickDefaultModel(route.primary, route.capability)),
     });
+  }
+
+  if (noFailover) {
+    return chain.slice(0, 1);
   }
 
   if (route.fallback && route.fallback !== chain[0]?.provider && PROVIDERS[route.fallback]?.isConfigured()) {
@@ -142,7 +146,7 @@ export async function complete(opts) {
     try {
       let result = await fn.complete({ ...opts, model: mId, maxTokens });
       const truncated = result.finishReason === "length" || result.finishReason === "MAX_TOKENS";
-      if (truncated && maxTokens < 4096) {
+      if (truncated && maxTokens < 4096 && !opts.noRetry) {
         const retryTokens = Math.min(Math.max(maxTokens * 2, 2400), 4096);
         console.warn(`[ai] ${pId}/${mId} truncated (${result.finishReason}) at ${maxTokens}; retrying with ${retryTokens}`);
         result = await fn.complete({ ...opts, model: mId, maxTokens: retryTokens });
@@ -238,11 +242,13 @@ export async function completeJSON(opts) {
  * Accepts `schema` (zod) and `override` ({ provider, model } from resolveOverrideFromRequest).
  * Returns `{ data, provider, model }`. One corrective retry on bad JSON or schema failure.
  */
-export async function completeStructured({ schema, override = {}, ...opts }) {
+export async function completeStructured({ schema, override = {}, noFailover = false, noRetry = false, ...opts }) {
   const base = {
     ...opts,
     provider: override.provider ?? opts.provider,
     model: override.model ?? opts.model,
+    noFailover,
+    noRetry,
     json: true,
     withMeta: true,
   };
@@ -262,6 +268,10 @@ export async function completeStructured({ schema, override = {}, ...opts }) {
     problem = `Your previous JSON failed schema validation: ${check.error.message}. Fix it and return valid JSON only.`;
   } else if (!problem) {
     return { data: parsed, provider: meta.provider, model: meta.model };
+  }
+
+  if (noRetry) {
+    throw new AIUnavailable(`Structured output validation failed (noRetry enabled): ${problem}`);
   }
 
   meta = await complete({ ...base, prompt: `${opts.prompt}\n\n${problem}` });
