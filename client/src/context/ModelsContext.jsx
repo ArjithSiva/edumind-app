@@ -1,13 +1,14 @@
 import { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { api } from "../api";
 import { useAuth } from "./AuthContext";
+import { safeLocal } from "../lib/safeStorage";
 
 const ModelsContext = createContext(null);
 const STORAGE_KEY = "edumind-ai-selection";
 
 function readStorage() {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {};
+    return JSON.parse(safeLocal.get(STORAGE_KEY) || "{}") || {};
   } catch {
     return {};
   }
@@ -49,7 +50,7 @@ export function ModelsProvider({ children }) {
         }
       }
       if (changed) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(cur));
+        safeLocal.set(STORAGE_KEY, JSON.stringify(cur));
         setSelectionState({ ...cur });
       }
     } catch {
@@ -81,7 +82,7 @@ export function ModelsProvider({ children }) {
         else delete next.features[feature];
       }
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        safeLocal.set(STORAGE_KEY, JSON.stringify(next));
       } catch { /* ignore */ }
       return next;
     });

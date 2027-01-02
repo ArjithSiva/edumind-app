@@ -20,11 +20,13 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false));
   }, []);
 
-  const persist = (data) => {
+  const clearUserCaches = () => Promise.allSettled([clearRuntimeCaches(), clearOfflineStore()]);
+
+  const persist = async (data) => {
     const prevUserId = safeLocal.get(LAST_USER_KEY);
     const nextUserId = String(data.user?._id || "");
     if (prevUserId && nextUserId && prevUserId !== nextUserId) {
-      clearRuntimeCaches();
+      await clearUserCaches();
     }
     if (nextUserId) safeLocal.set(LAST_USER_KEY, nextUserId);
     setUser(data.user);
@@ -51,16 +53,14 @@ export function AuthProvider({ children }) {
       await api.post("/api/auth/logout");
     } catch { /* ignore network errors on sign out */ }
     safeLocal.remove(LAST_USER_KEY);
-    clearRuntimeCaches();
-    void clearOfflineStore();
+    await clearUserCaches();
     setUser(null);
   }, []);
 
   const logoutAll = useCallback(async () => {
     await api.post("/api/auth/logout-all");
     safeLocal.remove(LAST_USER_KEY);
-    clearRuntimeCaches();
-    void clearOfflineStore();
+    await clearUserCaches();
     setUser(null);
   }, []);
 

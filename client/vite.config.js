@@ -11,7 +11,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "prompt",
-      includeAssets: ["favicon.svg", "favicon-32.png", "apple-touch-icon-180.png", "notification-icon-96.png", "offline.html", "push-sw.js"],
+      includeAssets: ["favicon.svg", "favicon-32.png", "apple-touch-icon-180.png", "notification-icon-96.png", "theme-init.js", "push-sw.js"],
       manifest: {
         name: "EduMind AI",
         short_name: "EduMind",
@@ -40,26 +40,26 @@ export default defineConfig({
         importScripts: ["/push-sw.js"],
         cleanupOutdatedCaches: true,
         navigateFallback: "/index.html",
-        navigateFallbackDenylist: [/^\/api\//, /^\/\.well-known\//, /^\/offline\.html$/],
+        navigateFallbackDenylist: [/^\/api\//, /^\/\.well-known\//],
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2,woff}"],
         runtimeCaching: [
           // Workbox matches RegExps against the FULL URL, so use pathname-based matchers.
           {
-            // Never cache auth, AI or write-ish endpoints.
+            // Never cache auth, AI, private user data or write-ish endpoints.
             urlPattern: ({ url }) =>
-              /^\/api\/(auth|health|ready|models|voice|notes|assignments|tutor\/ask|quiz\/generate|planner\/generate|friends|gamification|mock|roadmap|engine|readiness|groups|focus|flashcards|notifications|ops|share|classroom|report)/.test(url.pathname),
+              /^\/api\/(auth|health|ready|models|voice|notes|assignments|tutor|quiz|planner|progress|friends|gamification|mock|roadmap|engine|readiness|groups|focus|flashcards|notifications|ops|share|classroom|report)/.test(url.pathname),
             handler: "NetworkOnly",
           },
           {
-            // Read-only data the app can show offline. Cleared on logout / user switch / 401.
+            // Public non-sensitive catalog only. Private offline study data lives in IndexedDB (cleared on logout/switch/401).
             urlPattern: ({ url }) =>
-              /^\/api\/(progress|planner|tutor\/sessions|quiz\/history\/all|quiz\/saved|catalog)(\/|$)/.test(url.pathname),
+              /^\/api\/catalog(\/|$)/.test(url.pathname),
             method: "GET",
             handler: "NetworkFirst",
             options: {
               cacheName: "edumind-api-readonly",
               networkTimeoutSeconds: 4,
-              expiration: { maxEntries: 50, maxAgeSeconds: 7 * 86400 },
+              expiration: { maxEntries: 10, maxAgeSeconds: 7 * 86400 },
               cacheableResponse: { statuses: [200] },
             },
           },

@@ -72,6 +72,16 @@ const RESOURCE_ICON = { docs: BookOpen, tutorial: FileText, course: GraduationCa
 /** A resource always links somewhere: to its real url when the server could
  *  verify one against a trusted-domain allowlist, otherwise to a search for
  *  it — so nothing here ever claims a page exists that might not. */
+export function safeHttpUrl(raw) {
+  if (!raw || typeof raw !== "string") return "";
+  try {
+    const u = new URL(raw, window.location.origin);
+    return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : "";
+  } catch {
+    return "";
+  }
+}
+
 export function ResourceList({ resources, label = "Verify with Online Resources" }) {
   if (!resources?.length) return null;
   return (
@@ -82,8 +92,9 @@ export function ResourceList({ resources, label = "Verify with Online Resources"
       <div className="stack" style={{ gap: 6, marginTop: 7 }}>
         {resources.map((r, i) => {
           const Icon = RESOURCE_ICON[r.kind] || FileText;
-          const href = r.url || `https://www.google.com/search?q=${encodeURIComponent(r.searchQuery || `${r.name} ${r.provider || ""}`)}`;
-          const isVerified = Boolean(r.url);
+          const verifiedUrl = safeHttpUrl(r.url);
+          const href = verifiedUrl || `https://www.google.com/search?q=${encodeURIComponent(r.searchQuery || `${r.name} ${r.provider || ""}`)}`;
+          const isVerified = Boolean(verifiedUrl);
           return (
             <a key={r.id || i} href={href} target="_blank" rel="noopener noreferrer" className="resource-item">
               <Icon size={13} />

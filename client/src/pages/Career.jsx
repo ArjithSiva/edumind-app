@@ -6,7 +6,7 @@ import {
 import { api, errMsg } from "../api";
 import { useOnlineStatus } from "../hooks/useOnlineStatus";
 import { ModelPicker } from "../components/ModelPicker";
-import { Page, Card, Section, Banner, Skeleton, ResourceList, scoreColor } from "../components/ui";
+import { Page, Card, Section, Banner, Skeleton, ResourceList, scoreColor, safeHttpUrl } from "../components/ui";
 import { ThemedSelect } from "../components/SearchableSelect";
 import { TabPanelMotion } from "../components/TabPanelMotion";
 
@@ -310,10 +310,12 @@ export default function Career() {
                               <span className="badge brand">Verified Catalog</span>
                             </div>
                             <div className="mock-modes-grid">
-                              {c.recommendedCerts.map((cert) => (
+                              {c.recommendedCerts
+                                .filter((cert) => Boolean(safeHttpUrl(cert.url)))
+                                .map((cert) => (
                                 <a
                                   key={`${c.roleId}-${cert.id}`}
-                                  href={cert.url}
+                                  href={safeHttpUrl(cert.url)}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="action-tile"

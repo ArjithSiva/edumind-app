@@ -1,5 +1,7 @@
 import axios from "axios";
 import { clearRuntimeCaches } from "./lib/pwaCache";
+import { clearOfflineStore } from "./lib/offlineStore";
+import { safeLocal } from "./lib/safeStorage";
 
 /**
  * In production, client/vercel.json rewrites /api/* same-origin to the server project.
@@ -19,7 +21,7 @@ export const api = axios.create({ baseURL: apiBaseUrl, timeout: 45000, withCrede
 api.interceptors.request.use((config) => {
   if (!config.headers["X-AI-Model"]) {
     try {
-      const sel = JSON.parse(localStorage.getItem("edumind-ai-selection") || "{}");
+      const sel = JSON.parse(safeLocal.get("edumind-ai-selection") || "{}");
       const url = String(config.url || "");
       const feat =
         url.includes("/tutor") ? "tutor" :
@@ -41,13 +43,14 @@ api.interceptors.request.use((config) => {
 
 api.interceptors.response.use(
   (res) => res,
-  (err) => {
+  async (err) => {
     // A 401 anywhere means the session cookie is missing/expired — bounce to login.
     const url = String(err.config?.url || "");
     const isAuthForm = ["/auth/login", "/auth/me", "/auth/register", "/auth/demo", "/auth/password", "/auth/email"]
       .some((p) => url.includes(p));
     if (err.response?.status === 401 && !isAuthForm) {
-      clearRuntimeCaches(); // never leave a signed-out user's cached API responses on the device
+      // Never leave a signed-out user's cached API or IndexedDB data on the device
+      await Promise.allSettled([clearRuntimeCaches(), clearOfflineStore()]);
       if (!window.location.pathname.startsWith("/login")) window.location.href = "/login";
     }
     return Promise.reject(err);

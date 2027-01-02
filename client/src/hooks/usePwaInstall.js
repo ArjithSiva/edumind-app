@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
+import { safeLocal } from "../lib/safeStorage";
 
 const SNOOZE_KEY = "edumind-install-snooze-until";
 const FOURTEEN_DAYS_MS = 14 * 864e5;
@@ -6,13 +7,7 @@ const FOURTEEN_DAYS_MS = 14 * 864e5;
 export function usePwaInstall() {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [justInstalled, setJustInstalled] = useState(false);
-  const [snoozedUntil, setSnoozedUntil] = useState(() => {
-    try {
-      return Number(localStorage.getItem(SNOOZE_KEY)) || 0;
-    } catch {
-      return 0;
-    }
-  });
+  const [snoozedUntil, setSnoozedUntil] = useState(() => Number(safeLocal.get(SNOOZE_KEY)) || 0);
 
   const isStandalone =
     typeof window !== "undefined" &&
@@ -51,9 +46,7 @@ export function usePwaInstall() {
   const dismissBanner = useCallback(() => {
     const until = Date.now() + FOURTEEN_DAYS_MS;
     setSnoozedUntil(until);
-    try {
-      localStorage.setItem(SNOOZE_KEY, String(until));
-    } catch { /* ignore */ }
+    safeLocal.set(SNOOZE_KEY, String(until));
   }, []);
 
   const canInstallPrompt = Boolean(deferredPrompt) && !isStandalone;
