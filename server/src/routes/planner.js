@@ -1,5 +1,12 @@
 import { Router } from "express";
-import { generatePlanSchema } from "@edumind/shared/schemas";
+import {
+  generatePlanSchema,
+  createTaskSchema,
+  updateTaskSchema,
+  rescheduleTaskSchema,
+  createGoalSchema,
+  updateGoalSchema,
+} from "@edumind/shared/schemas";
 import { Task, Goal, Attempt } from "../models/index.js";
 import { protect } from "../middleware/auth.js";
 import { aiRateLimiter, aiDailyQuota } from "../middleware/aiGuard.js";
@@ -43,7 +50,7 @@ router.get("/", asyncHandler(async (req, res) => {
 }));
 
 /** POST /api/planner/generate  { days } — AI rebuilds the plan around weak topics */
-router.post("/generate", aiRateLimiter, aiDailyQuota, validateBody(generatePlanSchema), asyncHandler(async (req, res) => {
+router.post("/generate", validateBody(generatePlanSchema), aiRateLimiter, aiDailyQuota, asyncHandler(async (req, res) => {
   const days = req.body.days;
   const weak = await weakTopics(req.user._id);
   const weakNames = weak.map((w) => `${w.topic} (${w.avg}%)`);
@@ -88,9 +95,8 @@ router.post("/generate", aiRateLimiter, aiDailyQuota, validateBody(generatePlanS
 }));
 
 /** POST /api/planner/tasks */
-router.post("/tasks", asyncHandler(async (req, res) => {
+router.post("/tasks", validateBody(createTaskSchema), asyncHandler(async (req, res) => {
   const { title, subject, topic, scheduledFor, durationMinutes, priority } = req.body;
-  if (!title) return res.status(400).json({ message: "Give the task a title" });
   const task = await Task.create({
     user: req.user._id, title, subject, topic,
     scheduledFor: scheduledFor || new Date(),
@@ -100,10 +106,10 @@ router.post("/tasks", asyncHandler(async (req, res) => {
 }));
 
 /** PATCH /api/planner/tasks/:id/reschedule — drag/move task to another date (7.5) */
-router.patch("/tasks/:id/reschedule", asyncHandler(async (req, res) => {
+router.patch("/tasks/:id/reschedule", validateBody(rescheduleTaskSchema), asyncHandler(async (req, res) => {
   const task = await Task.findOne({ _id: req.params.id, user: req.user._id });
   if (!task) return res.status(404).json({ message: "Task not found" });
-  const dt = new Date(req.body?.scheduledFor);
+  const dt = new Date(req.body.scheduledFor);
   if (Number.isNaN(dt.getTime())) {
     return res.status(400).json({ message: "Invalid scheduledFor date" });
   }
@@ -114,7 +120,7 @@ router.patch("/tasks/:id/reschedule", asyncHandler(async (req, res) => {
 }));
 
 /** PATCH /api/planner/tasks/:id — toggle done, edit fields */
-router.patch("/tasks/:id", asyncHandler(async (req, res) => {
+router.patch("/tasks/:id", validateBody(updateTaskSchema), asyncHandler(async (req, res) => {
   const task = await Task.findOne({ _id: req.params.id, user: req.user._id });
   if (!task) return res.status(404).json({ message: "Task not found" });
 
@@ -150,13 +156,12 @@ router.delete("/tasks/:id", asyncHandler(async (req, res) => {
 }));
 
 /** Goals */
-router.post("/goals", asyncHandler(async (req, res) => {
+router.post("/goals", validateBody(createGoalSchema), asyncHandler(async (req, res) => {
   const { title, targetDate } = req.body;
-  if (!title) return res.status(400).json({ message: "Give the goal a title" });
   res.status(201).json({ goal: await Goal.create({ user: req.user._id, title, targetDate }) });
 }));
 
-router.patch("/goals/:id", asyncHandler(async (req, res) => {
+router.patch("/goals/:id", validateBody(updateGoalSchema), asyncHandler(async (req, res) => {
   const goal = await Goal.findOne({ _id: req.params.id, user: req.user._id });
   if (!goal) return res.status(404).json({ message: "Goal not found" });
   ["title", "targetDate", "progress", "status"].forEach((k) => {

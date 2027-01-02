@@ -191,7 +191,7 @@ router.get("/suggestions", async (req, res, next) => {
 });
 
 // Generate preview flashcards with AI (does not persist to DB until learner saves; allowed for demo preview with demo daily quota)
-router.post("/generate", aiRateLimiter, aiDailyQuota, validateBody(generateSchema), async (req, res, next) => {
+router.post("/generate", validateBody(generateSchema), aiRateLimiter, aiDailyQuota, async (req, res, next) => {
   try {
     const { topic, sourceText, count } = req.body;
     const safeTopic = cleanMeta(topic, 160);

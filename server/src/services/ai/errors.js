@@ -18,9 +18,20 @@ export function getAiTimeoutMs() {
   return 9000;
 }
 
+export function sanitizeUrlForLog(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    u.search = "";
+    return u.toString();
+  } catch {
+    return String(rawUrl || "").replace(/([?&](?:key|api_key|token)=)[^&\s]+/gi, "$1[REDACTED]");
+  }
+}
+
 export async function postJSON(url, headers, body, timeoutMs = getAiTimeoutMs()) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const safeUrl = sanitizeUrlForLog(url);
   try {
     const res = await fetch(url, {
       method: "POST",
@@ -30,7 +41,7 @@ export async function postJSON(url, headers, body, timeoutMs = getAiTimeoutMs())
     });
     const text = await res.text();
     if (!res.ok) {
-      console.error(`[ai] ${url} -> ${res.status}: ${text.slice(0, 500)}`);
+      console.error(`[ai] ${safeUrl} -> ${res.status}: ${text.slice(0, 500)}`);
       const err = new AIUnavailable(`${res.status} ${text.slice(0, 300)}`);
       err.upstreamStatus = res.status;
       throw err;
@@ -38,7 +49,7 @@ export async function postJSON(url, headers, body, timeoutMs = getAiTimeoutMs())
     return JSON.parse(text);
   } catch (err) {
     if (err instanceof AIUnavailable) throw err;
-    console.error(`[ai] request to ${url} failed:`, err.message);
+    console.error(`[ai] request to ${safeUrl} failed:`, err.message);
     throw new AIUnavailable(err.name === "AbortError" ? "AI request timed out" : err.message);
   } finally {
     clearTimeout(timer);

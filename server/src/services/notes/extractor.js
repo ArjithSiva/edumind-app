@@ -21,8 +21,8 @@ async function geminiOcr({ base64, mimeType, isHandwriting = true }) {
     : "Extract all text from this document accurately. Preserve headings and lists. Return plain text only.";
 
   const data = await postJSON(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${key}`,
-    {},
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`,
+    { "x-goog-api-key": key },
     {
       contents: [
         {

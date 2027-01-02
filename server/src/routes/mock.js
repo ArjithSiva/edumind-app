@@ -277,9 +277,9 @@ router.patch("/sessions/:id/answer", validateBody(saveMockAnswerSchema), asyncHa
 /** POST /api/mock/sessions/:id/interview-answer — evaluate & advance adaptive interview */
 router.post(
   "/sessions/:id/interview-answer",
+  validateBody(submitInterviewAnswerSchema),
   aiRateLimiter,
   aiDailyQuota,
-  validateBody(submitInterviewAnswerSchema),
   asyncHandler(async (req, res) => {
     const session = await MockSession.findOne({ _id: req.params.id, userId: req.user._id });
     if (!session) return res.status(404).json({ message: "Mock session not found." });

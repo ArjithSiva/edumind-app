@@ -6,6 +6,9 @@ import {
   changePasswordSchema,
   changeEmailSchema,
   deleteAccountSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  verifyEmailConfirmSchema,
 } from "@edumind/shared/schemas";
 import { User, Goal, Task, EmailToken } from "../models/index.js";
 import { protect, denyDemo, signToken, setAuthCookie, clearAuthCookie } from "../middleware/auth.js";
@@ -272,9 +275,9 @@ router.get("/export", protect, asyncHandler(async (req, res) => {
 }));
 
 /** POST /api/auth/forgot-password — always returns generic message (no enumeration) */
-router.post("/forgot-password", asyncHandler(async (req, res) => {
+router.post("/forgot-password", validateBody(forgotPasswordSchema), asyncHandler(async (req, res) => {
   const genericMsg = "If an account with that email exists, we sent a password reset link.";
-  const email = String(req.body?.email || "").trim().toLowerCase();
+  const email = String(req.body.email || "").trim().toLowerCase();
   if (!email || !email.includes("@")) return res.json({ message: genericMsg });
 
   const cd = await checkCooldown(`reset:${email}`, 60);
@@ -299,12 +302,8 @@ router.post("/forgot-password", asyncHandler(async (req, res) => {
 }));
 
 /** POST /api/auth/reset-password — consumes single-use token, revokes old sessions */
-router.post("/reset-password", asyncHandler(async (req, res) => {
-  const token = String(req.body?.token || "").trim();
-  const newPassword = String(req.body?.newPassword || "");
-  if (!token || newPassword.length < 8) {
-    return res.status(400).json({ message: "Provide a valid reset token and a password of at least 8 characters." });
-  }
+router.post("/reset-password", validateBody(resetPasswordSchema), asyncHandler(async (req, res) => {
+  const { token, newPassword } = req.body;
   const tokenHash = hashEmailToken(token);
   const record = await EmailToken.findOneAndUpdate(
     {
@@ -357,9 +356,8 @@ router.post("/verify-email/send", protect, denyDemo, asyncHandler(async (req, re
 }));
 
 /** POST /api/auth/verify-email/confirm */
-router.post("/verify-email/confirm", asyncHandler(async (req, res) => {
-  const token = String(req.body?.token || "").trim();
-  if (!token) return res.status(400).json({ message: "Missing verification token." });
+router.post("/verify-email/confirm", validateBody(verifyEmailConfirmSchema), asyncHandler(async (req, res) => {
+  const { token } = req.body;
   const tokenHash = hashEmailToken(token);
   const record = await EmailToken.findOneAndUpdate(
     {

@@ -21,6 +21,7 @@ import { protect, denyDemoWrites } from "../middleware/auth.js";
 import { validateBody } from "../middleware/validate.js";
 import { asyncHandler } from "../middleware/error.js";
 import { notify } from "../services/notify.js";
+import { createRateLimitStore } from "../services/rateLimitStore.js";
 import { getIsoWeekKey } from "../services/gamification/xp.config.js";
 import { scoreStudyPartnerMatch } from "../services/groups/matching.js";
 
@@ -38,6 +39,7 @@ function containsBannedWord(text) {
 const postLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 20,
+  store: createRateLimitStore({ prefix: "rl:gpost:", windowMs: 15 * 60 * 1000 }),
   keyGenerator: (req) => String(req.user?._id || req.ip),
   message: { message: "Posting too fast. Please wait a few minutes." },
 });

@@ -57,6 +57,11 @@ export const updateMeSchema = z.object({
       reducedMotion: z.boolean().optional(),
     })
     .optional(),
+  pushPrefs: z
+    .object({
+      enabled: z.boolean().optional(),
+    })
+    .optional(),
   emailPrefs: z
     .object({
       weeklyReport: z.boolean().optional(),
@@ -324,5 +329,61 @@ export const accessibilitySchema = z.object({
   textSize: z.enum(["sm", "md", "lg"]).optional(),
   highContrast: z.boolean().optional(),
   reducedMotion: z.boolean().optional(),
+});
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().max(160).optional(),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().trim().min(1, "Reset token is required").max(256),
+  newPassword: z.string().min(8, "Password must be at least 8 characters").max(128),
+});
+
+export const verifyEmailConfirmSchema = z.object({
+  token: z.string().trim().min(1, "Missing verification token.").max(256),
+});
+
+export const createTaskSchema = z.object({
+  title: z.string().trim().min(1, "Give the task a title").max(160),
+  subject: z.string().trim().max(100).optional(),
+  topic: z.string().trim().max(160).optional(),
+  scheduledFor: z.string().max(40).optional(),
+  durationMinutes: z.coerce.number().int().min(5).max(360).optional().default(45),
+  priority: z.coerce.number().int().min(1).max(3).optional().default(2),
+});
+
+export const updateTaskSchema = z.object({
+  completed: z.boolean().optional(),
+  title: z.string().trim().min(1).max(160).optional(),
+  subject: z.string().trim().max(100).optional(),
+  topic: z.string().trim().max(160).optional(),
+  priority: z.coerce.number().int().min(1).max(3).optional(),
+  durationMinutes: z.coerce.number().int().min(5).max(360).optional(),
+  scheduledFor: z.string().max(40).optional(),
+});
+
+export const createGoalSchema = z.object({
+  title: z.string().trim().min(1, "Give the goal a title").max(160),
+  targetDate: z.string().max(40).optional().nullable(),
+});
+
+export const updateGoalSchema = z.object({
+  title: z.string().trim().min(1).max(160).optional(),
+  targetDate: z.string().max(40).optional().nullable(),
+  progress: z.coerce.number().min(0).max(100).optional(),
+  status: z.enum(["active", "done", "archived"]).optional(),
+});
+
+export const updateAssignmentSchema = z.object({
+  title: z.string().trim().min(1).max(160).optional(),
+  status: z.enum(["pending", "submitted", "graded"]).optional(),
+  dueDate: z.string().max(40).optional().nullable(),
+  content: z.string().max(50000).optional(),
+});
+
+export const updateOpsFlagSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  enabled: z.boolean(),
 });
 

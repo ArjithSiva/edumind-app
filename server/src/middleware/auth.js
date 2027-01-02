@@ -9,7 +9,13 @@ function readCookie(cookieHeader, name) {
     const idx = part.indexOf("=");
     if (idx === -1) continue;
     const k = part.slice(0, idx).trim();
-    if (k === name) return decodeURIComponent(part.slice(idx + 1).trim());
+    if (k === name) {
+      try {
+        return decodeURIComponent(part.slice(idx + 1).trim());
+      } catch {
+        return null;
+      }
+    }
   }
   return null;
 }
@@ -40,7 +46,7 @@ export async function protect(req, res, next) {
   const header = req.headers.authorization || "";
   const bearer = header.startsWith("Bearer ") ? header.slice(7) : null;
   const cookieToken = readCookie(req.headers.cookie, AUTH_COOKIE_NAME);
-  const token = cookieToken || bearer;
+  const token = bearer || cookieToken;
   if (!token) return res.status(401).json({ message: "Not authorised — no token provided" });
 
   try {

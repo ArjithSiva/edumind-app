@@ -73,6 +73,7 @@ router.post(
       method: "POST",
       headers: { Authorization: `Bearer ${cfg.GROQ_API_KEY}` },
       body: form,
+      signal: AbortSignal.timeout(25000),
     });
 
     if (!upstream.ok) {

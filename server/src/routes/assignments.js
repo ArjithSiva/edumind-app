@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { generateAssignmentSchema, submitAssignmentSchema, ASSIGNMENT_TYPES } from "@edumind/shared/schemas";
+import { generateAssignmentSchema, submitAssignmentSchema, updateAssignmentSchema } from "@edumind/shared/schemas";
 import { Assignment, Attempt } from "../models/index.js";
 import { protect } from "../middleware/auth.js";
 import { aiRateLimiter, aiDailyQuota } from "../middleware/aiGuard.js";
@@ -16,8 +16,6 @@ function guessSubject(topic, subjects) {
 
 const router = Router();
 router.use(protect);
-
-const TYPES = ASSIGNMENT_TYPES;
 
 /** GET /api/assignments */
 router.get("/", asyncHandler(async (req, res) => {
@@ -74,7 +72,7 @@ router.get("/:id", asyncHandler(async (req, res) => {
 }));
 
 /** POST /api/assignments/generate  { brief, type, subject, difficulty, dueDate } */
-router.post("/generate", aiRateLimiter, aiDailyQuota, validateBody(generateAssignmentSchema), asyncHandler(async (req, res) => {
+router.post("/generate", validateBody(generateAssignmentSchema), aiRateLimiter, aiDailyQuota, asyncHandler(async (req, res) => {
   const brief = req.body.brief;
   const type = req.body.type || "worksheet";
   const subject = req.body.subject || req.user.subjects[0];
@@ -104,7 +102,7 @@ router.post("/generate", aiRateLimiter, aiDailyQuota, validateBody(generateAssig
 }));
 
 /** PATCH /api/assignments/:id */
-router.patch("/:id", asyncHandler(async (req, res) => {
+router.patch("/:id", validateBody(updateAssignmentSchema), asyncHandler(async (req, res) => {
   const a = await Assignment.findOne({ _id: req.params.id, user: req.user._id });
   if (!a) return res.status(404).json({ message: "Assignment not found" });
   ["title", "status", "dueDate", "content"].forEach((k) => {
@@ -118,7 +116,7 @@ router.patch("/:id", asyncHandler(async (req, res) => {
  *  "text" is either typed directly or read client-side from an uploaded
  *  .txt/.md file — no file ever touches the server, so there's no storage
  *  or cleanup to manage, just the same JSON body as typing it. */
-router.post("/:id/submit", aiRateLimiter, aiDailyQuota, validateBody(submitAssignmentSchema), asyncHandler(async (req, res) => {
+router.post("/:id/submit", validateBody(submitAssignmentSchema), aiRateLimiter, aiDailyQuota, asyncHandler(async (req, res) => {
   const a = await Assignment.findOne({ _id: req.params.id, user: req.user._id });
   if (!a) return res.status(404).json({ message: "Assignment not found" });
 

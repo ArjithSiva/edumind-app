@@ -22,6 +22,7 @@ import { protect, denyDemoWrites } from "../middleware/auth.js";
 import { validateBody } from "../middleware/validate.js";
 import { asyncHandler } from "../middleware/error.js";
 import { notify } from "../services/notify.js";
+import { createRateLimitStore } from "../services/rateLimitStore.js";
 import { getIsoWeekKey } from "../services/gamification/xp.config.js";
 
 const router = Router();
@@ -35,6 +36,7 @@ const displayName = (u) => u.username || u.name || "A learner";
 const friendReqLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 25,
+  store: createRateLimitStore({ prefix: "rl:friend:", windowMs: 15 * 60 * 1000 }),
   keyGenerator: (req) => String(req.user?._id || req.ip),
   message: { message: "Too many friend requests. Wait a few minutes." },
 });

@@ -36,13 +36,6 @@ export function aiConfigured() {
 }
 
 /**
- * Legacy helper kept for existing call sites; returns undefined when absent.
- */
-export function modelFromRequest(req) {
-  return req.get("x-ai-model") || undefined;
-}
-
-/**
  * Validates X-AI-Provider + X-AI-Model against the current live catalog (Phase 3.4).
  * Returns `{ provider, model }` or `{}` when no override was sent.
  * Throws 400 if an unknown/unconfigured model was explicitly requested.
@@ -195,7 +188,11 @@ function extractJSON(raw) {
     if (start === -1 || end === -1) {
       throw new AIUnavailable("Model did not return JSON");
     }
-    return JSON.parse(cleaned.slice(start, end + 1));
+    try {
+      return JSON.parse(cleaned.slice(start, end + 1));
+    } catch {
+      throw new AIUnavailable("Model returned malformed JSON");
+    }
   }
 }
 

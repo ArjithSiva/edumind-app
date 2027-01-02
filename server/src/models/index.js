@@ -149,6 +149,8 @@ const quizSchema = new Schema(
   { timestamps: true }
 );
 
+quizSchema.index({ user: 1, updatedAt: -1 });
+
 const attemptSchema = new Schema(
   {
     user: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
@@ -165,6 +167,7 @@ const attemptSchema = new Schema(
   },
   { timestamps: true }
 );
+attemptSchema.index({ user: 1, createdAt: -1 });
 
 /* ----------------------------------------------------------------- Planner */
 const goalSchema = new Schema(

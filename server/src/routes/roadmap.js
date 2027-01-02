@@ -110,9 +110,9 @@ const roadmapAiSchema = z.object({
 /** POST /api/roadmap/generate */
 router.post(
   "/generate",
+  validateBody(generateRoadmapSchema),
   aiRateLimiter,
   aiDailyQuota,
-  validateBody(generateRoadmapSchema),
   asyncHandler(async (req, res) => {
     const role = getRoleById(req.body.roleId);
     if (!role) return res.status(404).json({ message: "Role not found in curated taxonomy." });

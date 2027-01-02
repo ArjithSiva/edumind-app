@@ -89,9 +89,9 @@ const suggestedWeightsResponseSchema = z.object({
 /** POST /api/readiness/weights/suggest */
 router.post(
   "/weights/suggest",
+  validateBody(suggestWeightsSchema),
   aiRateLimiter,
   aiDailyQuota,
-  validateBody(suggestWeightsSchema),
   asyncHandler(async (req, res) => {
     const meta = resolveSubjectMeta(req.body.subjectId);
     const masteryDocs = await TopicMastery.find({ userId: req.user._id, subjectId: meta.subjectId }).lean();

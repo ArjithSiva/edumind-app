@@ -42,9 +42,9 @@ router.get("/:id", asyncHandler(async (req, res) => {
 /** POST /api/notes/extract — stage & extract text for user review (7N.3) */
 router.post(
   "/extract",
+  validateBody(extractNotesSchema),
   aiRateLimiter,
   aiDailyQuota,
-  validateBody(extractNotesSchema),
   asyncHandler(async (req, res) => {
     const { title, subjectId, pastedText, files } = req.body;
 
@@ -122,9 +122,9 @@ router.post("/sources", validateBody(saveNoteSourceSchema), asyncHandler(async (
 /** POST /api/notes/:id/generate — generate a single artefact kind */
 router.post(
   "/:id/generate",
+  validateBody(generateNoteArtefactSchema),
   aiRateLimiter,
   aiDailyQuota,
-  validateBody(generateNoteArtefactSchema),
   asyncHandler(async (req, res) => {
     const note = await NoteSource.findOne({ _id: req.params.id, userId: req.user._id }).lean();
     if (!note) return res.status(404).json({ message: "Note not found." });

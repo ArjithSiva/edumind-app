@@ -40,6 +40,7 @@ router.get("/sessions", asyncHandler(async (req, res) => {
           count: { $sum: 1 },
       } },
       { $sort: { updatedAt: -1 } },
+      { $limit: q ? 100 : 25 },
     ]),
     ChatSessionMeta.find({ userId: req.user._id }).lean(),
   ]);
@@ -96,7 +97,7 @@ router.get("/sessions/:id", asyncHandler(async (req, res) => {
 /** POST /api/tutor/ask  { question, sessionId?, subject?, topic? }
  *  subject/topic are an optional explicit scope from the filter above the
  *  input box — session-default but overridable per message (see Tutor.jsx). */
-router.post("/ask", aiRateLimiter, aiDailyQuota, validateBody(askTutorSchema), asyncHandler(async (req, res) => {
+router.post("/ask", validateBody(askTutorSchema), aiRateLimiter, aiDailyQuota, asyncHandler(async (req, res) => {
   const { question, subject, topic, topicId: explicitTopicId } = req.body;
 
   const sessionId = req.body.sessionId || randomUUID();
@@ -172,7 +173,7 @@ router.post("/ask", aiRateLimiter, aiDailyQuota, validateBody(askTutorSchema), a
 }));
 
 /** POST /api/tutor/ask/stream — SSE streaming tutor response (Phase 3.8) */
-router.post("/ask/stream", aiRateLimiter, aiDailyQuota, validateBody(askTutorSchema), asyncHandler(async (req, res) => {
+router.post("/ask/stream", validateBody(askTutorSchema), aiRateLimiter, aiDailyQuota, asyncHandler(async (req, res) => {
   const { question, subject, topic, topicId: explicitTopicId } = req.body;
   const sessionId = req.body.sessionId || randomUUID();
   const trimmed = question.trim();

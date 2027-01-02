@@ -81,7 +81,7 @@ router.get("/suggest-topic", aiRateLimiter, aiDailyQuota, asyncHandler(async (re
 }));
 
 /** POST /api/quiz/generate  { topic, difficulty, count } */
-router.post("/generate", aiRateLimiter, aiDailyQuota, validateBody(generateQuizSchema), asyncHandler(async (req, res) => {
+router.post("/generate", validateBody(generateQuizSchema), aiRateLimiter, aiDailyQuota, asyncHandler(async (req, res) => {
   const topic = req.body.topic || req.user.subjects[0] || "General Study";
   const difficulty = req.body.difficulty || "Medium";
   const count = req.body.count || 5;

@@ -1,5 +1,7 @@
 import { Router } from "express";
+import { updateOpsFlagSchema } from "@edumind/shared/schemas";
 import { protect } from "../middleware/auth.js";
+import { validateBody } from "../middleware/validate.js";
 import { AiCallLog, AiQuota, Job, User, Quiz, Attempt, Flashcard, NoteSource, PushSubscription, MediaAsset } from "../models/index.js";
 import { getAllFlagsAsync, setFlagOverrideAsync } from "../config/flags.js";
 import { activeProvider, activeModel, aiConfigured, AI_ROUTES } from "../services/ai.js";
@@ -49,7 +51,7 @@ router.get("/", async (_req, res, next) => {
       warn60Count,
       delete90Count,
     ] = await Promise.all([
-      AiCallLog.find({ ts: { $gte: since } }).select("provider outcome latencyMs").lean(),
+      AiCallLog.find({ ts: { $gte: since } }).select("provider outcome latencyMs").sort({ ts: -1 }).limit(2000).lean(),
       Job.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
       User.countDocuments(),
       Quiz.countDocuments(),
@@ -129,12 +131,9 @@ router.get("/", async (_req, res, next) => {
   }
 });
 
-router.patch("/flags", async (req, res, next) => {
+router.patch("/flags", validateBody(updateOpsFlagSchema), async (req, res, next) => {
   try {
-    const { name, enabled } = req.body || {};
-    if (!name || typeof enabled !== "boolean") {
-      return res.status(400).json({ message: "Provide { name, enabled }" });
-    }
+    const { name, enabled } = req.body;
     const ok = await setFlagOverrideAsync(name, enabled, { updatedBy: req.user?._id || null });
     if (!ok) return res.status(404).json({ message: "Unknown flag" });
     res.json({ flags: await getAllFlagsAsync({ force: true }) });

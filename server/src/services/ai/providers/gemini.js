@@ -23,8 +23,10 @@ export const geminiProvider = {
     const out = [];
     let pageToken = "";
     for (let page = 0; page < 5; page++) {
-      const qs = new URLSearchParams({ key, pageSize: "100", ...(pageToken ? { pageToken } : {}) });
-      const data = await getJSON(`https://generativelanguage.googleapis.com/v1beta/models?${qs}`);
+      const qs = new URLSearchParams({ pageSize: "100", ...(pageToken ? { pageToken } : {}) });
+      const data = await getJSON(`https://generativelanguage.googleapis.com/v1beta/models?${qs}`, {
+        "x-goog-api-key": key,
+      });
       for (const m of data?.models || []) {
         const id = String(m.name || "").replace(/^models\//, "");
         const caps = classifyGeminiCapabilities(id, m.supportedGenerationMethods || []);
@@ -49,8 +51,8 @@ export const geminiProvider = {
     const modelId = model || "gemini-flash-lite-latest";
 
     const data = await postJSON(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${key}`,
-      {},
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`,
+      { "x-goog-api-key": key },
       {
         contents: [{ role: "user", parts: [{ text: prompt }] }],
         ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
@@ -76,17 +78,19 @@ export const geminiProvider = {
     if (!key) throw new AIUnavailable("GEMINI_API_KEY is not set");
     const modelId = model || "gemini-flash-lite-latest";
 
+    const timeoutSignal = AbortSignal.timeout(45000);
+    const mergedSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal;
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:streamGenerateContent?alt=sse&key=${key}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:streamGenerateContent?alt=sse`,
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({
           contents: [{ role: "user", parts: [{ text: prompt }] }],
           ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
           generationConfig: { temperature: 0.6, maxOutputTokens: maxTokens },
         }),
-        signal,
+        signal: mergedSignal,
       }
     );
     if (!res.ok) {

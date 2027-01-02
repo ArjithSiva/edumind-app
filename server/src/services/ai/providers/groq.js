@@ -72,6 +72,8 @@ export const groqProvider = {
     if (system) messages.push({ role: "system", content: system });
     messages.push({ role: "user", content: prompt });
 
+    const timeoutSignal = AbortSignal.timeout(45000);
+    const mergedSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal;
     const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -85,7 +87,7 @@ export const groqProvider = {
         max_tokens: maxTokens,
         stream: true,
       }),
-      signal,
+      signal: mergedSignal,
     });
     if (!res.ok) {
       const txt = await res.text();

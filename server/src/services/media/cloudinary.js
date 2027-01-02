@@ -69,8 +69,9 @@ export function userFolderPrefix(userId, purpose) {
 export function isOwnedPublicId(userId, publicId) {
   if (!userId || !publicId || typeof publicId !== "string") return false;
   const clean = publicId.trim();
-  if (clean.includes("..")) return false;
-  return clean.startsWith(`edumind/${String(userId)}/`);
+  const safeId = String(userId).replace(/[^a-zA-Z0-9_-]/g, "");
+  if (!safeId || safeId !== String(userId)) return false;
+  return new RegExp(`^edumind/${safeId}/[a-z_]+/[a-zA-Z0-9_-]+$`).test(clean);
 }
 
 export function buildAvatarTransformUrl(cloudName, publicId) {
