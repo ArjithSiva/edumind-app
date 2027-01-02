@@ -1,0 +1,64 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../services/api_client.dart';
+import '../services/token_store.dart';
+
+final tokenStoreProvider = Provider<TokenStore>((ref) {
+  return TokenStore();
+});
+
+final authExpiredCounterProvider = NotifierProvider<AuthExpiredNotifier, int>(
+  AuthExpiredNotifier.new,
+);
+
+class AuthExpiredNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void notifyExpired() => state = state + 1;
+}
+
+final apiClientProvider = Provider<ApiClient>((ref) {
+  final store = ref.watch(tokenStoreProvider);
+  return ApiClient(
+    tokenStore: store,
+    onUnauthorized: () {
+      ref.read(authExpiredCounterProvider.notifier).notifyExpired();
+    },
+  );
+});
+
+final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
+  ThemeModeNotifier.new,
+);
+
+class ThemeModeNotifier extends Notifier<ThemeMode> {
+  static const String _prefKey = 'edumind_theme_mode';
+
+  @override
+  ThemeMode build() {
+    _restore();
+    return ThemeMode.system;
+  }
+
+  Future<void> _restore() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_prefKey);
+    if (saved == 'light') state = ThemeMode.light;
+    if (saved == 'dark') state = ThemeMode.dark;
+    if (saved == 'system') state = ThemeMode.system;
+  }
+
+  Future<void> setMode(ThemeMode mode) async {
+    state = mode;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_prefKey, mode.name);
+  }
+
+  Future<void> toggle() async {
+    final next = state == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+    await setMode(next);
+  }
+}

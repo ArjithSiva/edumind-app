@@ -197,3 +197,21 @@ Rate limiting uses Upstash Redis when `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDI
   - `PROMPTGUARD_ALLOW_LIVE` (`1` to opt into live provider calls)
   - `PROMPTGUARD_TEST_USER_EMAIL` (explicit test account label; runner refuses live runs if unset or `NODE_ENV=production`)
   - Or run safely with `AI_PROVIDER=mock` / `--dry-run`.
+
+## Native Flutter Android App Release (`mobile/`, branch `flutter-app`, 2027-01-02)
+
+- **Package & versioning:** `com.edumind.app`, `versionName 2.0.0`, `versionCode 20000` (`major * 10000 + minor * 100 + patch`; tags `app-vX.Y.Z`, must be `> 10200` to upgrade over TWA `v1.2.0`).
+- **Build-time config (`--dart-define`):**
+  - `API_BASE_URL` (optional, default `https://edumind-app.vercel.app/api`)
+- **Signing secrets (reused from GitHub Actions — names only, never values):**
+  - `ANDROID_KEYSTORE_BASE64`
+  - `ANDROID_KEYSTORE_PASSWORD`
+  - `ANDROID_KEY_ALIAS`
+  - `ANDROID_KEY_PASSWORD`
+- **Workflow (`.github/workflows/flutter-release.yml`):**
+  - Triggers on `app-v*` tags (marks `-rc` / prerelease tags as GitHub pre-releases so `latest` stays on `v1.2.0` until verified) or `workflow_dispatch` (artifact-only smoke test, no release publish).
+  - Runs `flutter pub get`, `flutter analyze`, and `flutter test` in `mobile/`.
+  - Fails fast if any of the 4 signing secrets is missing; decodes keystore into `$RUNNER_TEMP/edumind-release.jks` and removes it in `if: always()`.
+  - Verifies APK certificate SHA-256 matches `android-twa/twa-manifest.json` (`9E:B5:CC:79:F8:A2:D2:FE:BE:F1:4D:D9:5F:93:45:7A:04:D3:84:9D:20:CB:51:F4:61:54:FF:CC:7B:05:28:5A`).
+- **Digital Asset Links:** `client/public/.well-known/assetlinks.json` is kept permanently to protect existing TWA installs and support future App Links.
+- **Note:** `android-twa/` and `.github/workflows/android-release.yml` remain untouched until Phase 8 real-phone testing completes.

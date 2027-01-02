@@ -1,0 +1,39 @@
+name: edumind_app
+description: "EduMind AI native Android app (Material 3)."
+publish_to: 'none'
+version: 2.0.0+20000
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  dio: ^5.12.0
+  flutter:
+    sdk: flutter
+  flutter_animate: ^4.5.2
+  flutter_math_fork: ^0.7.4
+  flutter_riverpod: ^3.5.0
+  flutter_secure_storage: ^11.2.0
+  go_router: ^18.2.1
+  intl: ^0.20.3
+  lucide_icons_flutter: ^4.0.5
+  material_ui: ^1.1.0
+  shared_preferences: ^2.5.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  fonts:
+    - family: Plus Jakarta Sans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+    - family: JetBrains Mono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Regular.ttf
