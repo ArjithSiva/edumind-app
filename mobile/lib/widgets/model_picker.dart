@@ -9,20 +9,6 @@ import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import 'primitives.dart';
 
-final selectedModelProvider = NotifierProvider<SelectedModelNotifier, AiModelInfo?>(
-  SelectedModelNotifier.new,
-);
-
-class SelectedModelNotifier extends Notifier<AiModelInfo?> {
-  @override
-  AiModelInfo? build() {
-    ref.watch(sessionEpochProvider);
-    return null;
-  }
-
-  void select(AiModelInfo? model) => state = model;
-}
-
 final modelsCatalogProvider = FutureProvider<List<AiModelInfo>>((ref) async {
   ref.watch(sessionEpochProvider);
   final client = ref.watch(apiClientProvider);

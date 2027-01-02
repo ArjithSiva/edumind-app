@@ -63,6 +63,7 @@ class ApiClient {
     String? baseUrl,
     this.onUnauthorized,
     this.timezoneService = const TimezoneService(),
+    this.modelHeadersProvider,
     Dio? dio,
   }) : dio = dio ??
             Dio(
@@ -89,6 +90,7 @@ class ApiClient {
   final Dio dio;
   final void Function()? onUnauthorized;
   final TimezoneService timezoneService;
+  final Map<String, String> Function()? modelHeadersProvider;
 
   static const Set<String> _authPaths = {
     '/auth/login',
@@ -108,6 +110,10 @@ class ApiClient {
     RequestInterceptorHandler handler,
   ) async {
     options.headers['X-Timezone'] = await timezoneService.getIanaTimezone();
+    final modelHeaders = modelHeadersProvider?.call();
+    if (modelHeaders != null && modelHeaders.isNotEmpty) {
+      options.headers.addAll(modelHeaders);
+    }
     final token = await tokenStore.read();
     if (token != null && token.isNotEmpty) {
       options.headers['Authorization'] = 'Bearer $token';

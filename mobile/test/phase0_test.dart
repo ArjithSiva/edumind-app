@@ -1,8 +1,10 @@
 import 'package:edumind_app/main.dart';
+import 'package:edumind_app/models/today_models.dart';
 import 'package:edumind_app/models/user_model.dart';
 import 'package:edumind_app/services/api_client.dart';
 import 'package:edumind_app/services/token_store.dart';
 import 'package:edumind_app/state/auth_state.dart';
+import 'package:edumind_app/state/today_providers.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,7 +68,12 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [authStateProvider.overrideWith(_FakeAuthedNotifier.new)],
+        overrides: [
+          authStateProvider.overrideWith(_FakeAuthedNotifier.new),
+          dashboardProvider.overrideWith((ref) async => const DashboardSnapshot()),
+          plannerProvider.overrideWith((ref) async => const PlannerSnapshot()),
+          assignmentsProvider.overrideWith((ref) async => (items: <AssignmentItem>[], fromCache: false)),
+        ],
         child: const EduMindApp(),
       ),
     );

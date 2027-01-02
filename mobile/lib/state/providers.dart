@@ -1,7 +1,8 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/user_model.dart';
 import '../services/api_client.dart';
 import '../services/token_store.dart';
 
@@ -20,12 +21,31 @@ class AuthExpiredNotifier extends Notifier<int> {
   void notifyExpired() => state = state + 1;
 }
 
+final selectedModelProvider = NotifierProvider<SelectedModelNotifier, AiModelInfo?>(
+  SelectedModelNotifier.new,
+);
+
+class SelectedModelNotifier extends Notifier<AiModelInfo?> {
+  @override
+  AiModelInfo? build() => null;
+
+  void select(AiModelInfo? model) => state = model;
+}
+
 final apiClientProvider = Provider<ApiClient>((ref) {
   final store = ref.watch(tokenStoreProvider);
   return ApiClient(
     tokenStore: store,
     onUnauthorized: () {
       ref.read(authExpiredCounterProvider.notifier).notifyExpired();
+    },
+    modelHeadersProvider: () {
+      final selected = ref.read(selectedModelProvider);
+      if (selected == null) return const {};
+      return {
+        'X-AI-Model': selected.id,
+        'X-AI-Provider': selected.provider,
+      };
     },
   );
 });

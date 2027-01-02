@@ -114,6 +114,7 @@ class AuthNotifier extends Notifier<AuthState> {
     final token = await tokenStore.read();
 
     if (token == null || token.isEmpty) {
+      await cache.clearUserScope();
       state = const AuthState(status: AuthStatus.unauthenticated);
       return;
     }
@@ -345,6 +346,7 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<void> _resetLocalSession({String? message}) async {
     await ref.read(tokenStoreProvider).clear();
     await ref.read(offlineCacheProvider).clearUserScope();
+    ref.read(selectedModelProvider.notifier).select(null);
     ref.read(sessionEpochProvider.notifier).bump();
     state = AuthState(
       status: AuthStatus.unauthenticated,

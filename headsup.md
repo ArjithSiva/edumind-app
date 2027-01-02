@@ -386,3 +386,16 @@ Verified: `npm run lint` (clean), `npm test` (58/58 across 15 files), client pro
   - Added `lib/widgets/{ai_data_notice,feature_tour,model_picker}.dart` (live `GET /api/models` picker sheet, 6-step native feature tour auto-shown for new/demo accounts).
   - Updated `lib/router/app_router.dart` (explicit `/boot` guard so `/login` never flashes on cold start) and `lib/screens/shell_screen.dart` (offline banner + Retry, auto-tour hook).
 - **Verified:** `flutter analyze` (0 issues), `flutter test` (11/11 passing across `phase0_test.dart` and `phase1_test.dart`). Not tested on a real phone yet.
+
+### Native Flutter Android App (`flutter-app` branch) — Phase 2 (2027-01-02)
+- **Sanity checks confirmed:**
+  - `client/vercel.json` rewrites `/api/:path*` to `https://edumind-app-ten.vercel.app/api/:path*`; `https://edumind-app.vercel.app/api` serves the same production API cleanly.
+  - Web `client/src/api.js` passes model selection via `X-AI-Model` and `X-AI-Provider` headers — wired into `ApiClient.modelHeadersProvider` and cleared on sign-out.
+  - Cold-start boot now clears stale `OfflineCache` user scope whenever `TokenStore` has no token.
+- **Phase 2 changes:**
+  - Added `share_plus` (`13.3.1`) and `path_provider` (`2.1.7`) for storage-permission-free `.md` assignment export via Android share sheet.
+  - Added `lib/models/today_models.dart` and `lib/state/today_providers.dart` (stale-while-revalidate `OfflineCache` for Overview, Planner, Assignments; skips caching demo sessions).
+  - Built `lib/screens/today/focus_timer_widget.dart` (wall-clock `endTimeMs` + `WidgetsBindingObserver` `resumed`, persisted active timer, single `idemKey` per session reused across retries for `POST /api/focus/complete`, `tabular-nums`).
+  - Built `lib/screens/today/{today_screen,dashboard_tab,planner_tab,assignments_tab}.dart`: responsive `320px`-safe KPI grid, weak-topic callouts, due flashcards link, activity feed, goals CRUD, tasks toggle/reschedule/delete/add, `"Rebuild my week"` confirmation dialog (`POST /api/planner/generate` replaces uncompleted auto-scheduled tasks only), assignment generation + topic suggestion + submission grading + `.md` export.
+  - Wired `TodayScreen` into `lib/router/app_router.dart`; scrollable underline tabs fix `320px` overflow.
+- **Verified:** `flutter analyze` (0 issues), `flutter test` (13/13 passing across `phase0_test.dart`, `phase1_test.dart`, `phase2_test.dart` including `320px` `TodayScreen` layout test). Not tested on a real phone yet.
