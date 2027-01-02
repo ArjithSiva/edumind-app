@@ -8,7 +8,11 @@ import '../screens/auth/register_screen.dart';
 import '../screens/auth/reset_password_screen.dart';
 import '../screens/auth/verify_email_screen.dart';
 import '../screens/library/library_screen.dart';
-import '../screens/placeholder_hub_screens.dart';
+import '../screens/me/career/career_screen.dart';
+import '../screens/me/groups/groups_screen.dart';
+import '../screens/me/insights/insights_screen.dart';
+import '../screens/me/me_screen.dart';
+import '../screens/me/social/friends_screen.dart';
 import '../screens/practice/practice_screen.dart';
 import '../screens/shell_screen.dart';
 import '../screens/today/today_screen.dart';
@@ -75,6 +79,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/onboarding',
         builder: (_, _) => const OnboardingScreen(),
       ),
+      GoRoute(
+        path: '/me/insights',
+        builder: (_, _) => const InsightsScreen(),
+      ),
+      GoRoute(
+        path: '/me/career',
+        builder: (_, _) => const CareerScreen(),
+      ),
+      GoRoute(
+        path: '/me/friends',
+        builder: (_, _) => const FriendsScreen(),
+      ),
+      GoRoute(
+        path: '/me/groups',
+        builder: (_, _) => const GroupsScreen(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return ShellScreen(navigationShell: navigationShell);
@@ -125,7 +145,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/me',
                 pageBuilder: (context, state) => const NoTransitionPage(
-                  child: MePlaceholderScreen(),
+                  child: MeScreen(),
                 ),
               ),
             ],

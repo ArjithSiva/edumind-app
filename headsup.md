@@ -429,3 +429,13 @@ Verified: `npm run lint` (clean), `npm test` (58/58 across 15 files), client pro
   - Built `lib/screens/practice/mock_tab.dart`: Aptitude, Timed Exam, Technical & HR STAR interview launcher with daily quota badge, wall-clock `endTime` + `WidgetsBindingObserver` (`resumed`) countdown (`tabular-nums`) with single-fire auto-submit guard, `PopScope` exit confirmation, accessible `320px`-safe Question Palette sheet (icons + labels, not color alone), `"Disagree with grade"` flagging, and review reports.
   - Built `lib/screens/practice/practice_screen.dart` and wired it into `lib/router/app_router.dart`.
 - **Verified:** `flutter analyze` (0 issues), `flutter test` (22/22 passing across `phase0`–`phase5`, incl. `320px` `PracticeScreen` showing all 4 quiz types). Not tested on a real phone yet.
+
+### Native Flutter Android App (`flutter-app` branch) — Phase 6 (2027-01-02)
+- **Phase 5 check confirmed:** `mock_tab.dart` already invalidates `dashboardProvider` and `plannerProvider` on mock submit.
+- **Modular `Me` hub & sub-routes:**
+  - `lib/screens/me/me_screen.dart` linking to dedicated `go_router` routes: `/me/insights`, `/me/career`, `/me/friends`, `/me/groups` (plus Phase 7 entry points).
+  - `lib/screens/me/insights/{insights_charts,insights_screen}.dart`: theme-token `CustomPainter` `TrendLineChart`, subject mastery bars, horizontally scrollable 12-week `ActivityHeatmap`, Weekly Report + email trigger, Exam Readiness + 14-day backward plan (invalidates `plannerProvider` & `dashboardProvider`), AI Study Coach (`ModelPickerChip`, `AiDataNotice`), `OfflineCache`.
+  - `lib/screens/me/career/career_screen.dart`: role match comparison, versioned roadmap generator (`4/8/12w`), `"Add to Planner"` (invalidates `plannerProvider` & `dashboardProvider`), `OfflineCache`.
+  - `lib/screens/me/social/friends_screen.dart`: Friends & Duo Streaks, invite code copy/share, opt-in global leaderboard, XP/level & weekly streak freeze (invalidates `dashboardProvider`), Badges, confirmation dialogs, Demo read-only guard.
+  - `lib/screens/me/groups/groups_screen.dart`: create/join study groups, copy/share code, opt-in partner matching, leave confirmation, and async Group Board with **ETag `If-None-Match` polling (`validateStatus` accepts `304`)** paused on leave/background (`WidgetsBindingObserver`).
+- **Verified:** `flutter analyze` (0 issues), `flutter test` (24/24 passing across `phase0`–`phase6`, incl. `320px` charts, heatmap, and `MeScreen` hub). Not tested on a real phone yet.
