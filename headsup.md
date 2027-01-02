@@ -456,3 +456,8 @@ Verified: `npm run lint` (clean), `npm test` (58/58 across 15 files), client pro
   - `ops_screen.dart` (admin-gated via `user.isAdmin`): provider health, p50/p95 latency, feature flags, test email.
   - `about_screen.dart`: version `v2.0.0 (build 20000)` + full `AiDataNotice`.
 - **Verified:** `flutter analyze` (0 issues), `flutter test` (28/28 passing across `phase0`–`phase7`, incl. `320px` + `1.24×` XL text scale `SettingsScreen`, `AboutScreen`, and admin-gated `Owner Ops`). Not tested on a real phone yet.
+- **Pre-flight check before `app-v2.0.0-rc.1` (2027-01-02):**
+  - Added `RECEIVE_BOOT_COMPLETED`, `ScheduledNotificationReceiver`, and `ScheduledNotificationBootReceiver` to `mobile/android/app/src/main/AndroidManifest.xml` (not merged by `flutter_local_notifications 23.2.0` manifest).
+  - R8/ProGuard minification is currently off in `build.gradle.kts` (`isMinifyEnabled` unset / default false), so notification classes and `@mipmap/ic_launcher` are safe in release builds.
+  - Denied Android 13+ notification permission is caught safely inside `LocalNotificationsService.requestPermission()` / `setDailyReminder()`.
+  - Deferred to `v2.1.0` polish: `dyslexiaFont` visual font/letter-spacing hook, `PUT /auth/email`, `PUT /auth/password`, profile/stream/subjects editing, friend nudges/block/report/shared goals, Exam Readiness weight sliders, inline roadmap milestone toggles, and group post replies/pin/report/delete.
