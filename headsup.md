@@ -411,3 +411,12 @@ Verified: `npm run lint` (clean), `npm test` (58/58 across 15 files), client pro
   - Built `lib/screens/tutor/{tutor_screen,tutor_sessions_sheet}.dart`: SSE streaming with Stop (`CancelToken`, keeps partial reply) & Regenerate, cached searchable sessions sheet (pin/rename/delete), thumbs up/down feedback, copy, read aloud, off-topic guard card, Groq Whisper voice recording (60s/2MB guard, deletes temp file after upload), and Hands-free toggle (stops mic/TTS on leave or background).
   - Wired `TutorScreen` into `lib/router/app_router.dart`.
 - **Verified:** `flutter analyze` (0 issues), `flutter test` (17/17 passing across `phase0`–`phase3`, incl. split multibyte UTF-8 SSE chunks, `markdownToSpeech`, malformed mid-stream LaTeX fallback, and `320px` `TutorScreen`). Not tested on a real phone yet.
+
+### Native Flutter Android App (`flutter-app` branch) — Phase 4 (2027-01-02)
+- **Packages & permissions:** Added `file_picker` (`13.6.3`, using new `List<PlatformFile>` API) and `image_picker` (`1.2.4`) — zero legacy storage or `CAMERA` manifest permissions required (uses SAF & Android Photo Picker / system camera intent).
+- **Phase 4 changes:**
+  - Added `lib/models/library_models.dart` (incl. `extractDeckSlug` for URL or bare slug, `NoteArtefactItem.toReadableMarkdown()`) and `lib/state/library_providers.dart` (cached notes & flashcards, skipping Demo).
+  - Built `lib/screens/library/notes_tab.dart`: PDF pick, camera/gallery scan (`maxWidth/maxHeight: 1600`, `imageQuality: 78`), paste text, `<= 2.7 MB` pre-base64 byte cap, editable extracted-text review (`POST /api/notes/extract` → `POST /api/notes/sources`), artefact generation (`summary`, `keyPoints`, `glossary`, `flashcards`, `examQuestions`) rendered via `MarkdownMathView`, and `"Add to deck"` (`POST /api/flashcards/from-note/:artefactId`).
+  - Built `lib/screens/library/flashcards_tab.dart`: due-today SM-2 review card with reduced-motion-safe flip and scrollable `MarkdownMathView` faces, Again/Hard/Good/Easy (`1/3/4/5`) ratings invalidating `dashboardProvider`, add card, AI deck generator (`/generate` + `/bulk`), deck sharing (`share_plus` + `https://edumind-app.vercel.app/share/deck/<slug>`), and cloning from pasted URL or slug.
+  - Built `lib/screens/library/library_screen.dart` and wired it into `lib/router/app_router.dart`.
+- **Verified:** `flutter analyze` (0 issues), `flutter test` (20/20 passing across `phase0`–`phase4`, incl. `320px` `LibraryScreen` & flashcard flip test). Not tested on a real phone yet.
