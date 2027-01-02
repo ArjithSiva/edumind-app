@@ -461,3 +461,25 @@ Verified: `npm run lint` (clean), `npm test` (58/58 across 15 files), client pro
   - R8/ProGuard minification is currently off in `build.gradle.kts` (`isMinifyEnabled` unset / default false), so notification classes and `@mipmap/ic_launcher` are safe in release builds.
   - Denied Android 13+ notification permission is caught safely inside `LocalNotificationsService.requestPermission()` / `setDailyReminder()`.
   - Deferred to `v2.1.0` polish: `dyslexiaFont` visual font/letter-spacing hook, `PUT /auth/email`, `PUT /auth/password`, profile/stream/subjects editing, friend nudges/block/report/shared goals, Exam Readiness weight sliders, inline roadmap milestone toggles, and group post replies/pin/report/delete.
+
+### Stage 2 — Security Hardening, CSP, PWA Safety & Mobile R8 Split APKs (`flutter-app`, 2027-01-02)
+- **Server & Shared (`2d5f9c8`):**
+  - Switched Gemini REST/streaming/models/OCR auth from `?key=` query string to `x-goog-api-key` header and added `sanitizeUrlForLog()` in `services/ai/errors.js`.
+  - Wrapped `decodeURIComponent()` in `try/catch` in `middleware/auth.js` and preferred `bearer || cookieToken`.
+  - Moved `validateBody(...)` before `aiRateLimiter` / `aiDailyQuota` across all AI endpoints so invalid `400` requests don't burn quota.
+  - Added Redis/Mongo `createRateLimitStore()` to `friends.js` and `groups.js`; added `pushPrefs` and missing Zod schemas (`forgotPassword`, `resetPassword`, `verifyEmailConfirm`, `createTask`, `updateTask`, `rescheduleTask`, `createGoal`, `updateGoal`, `updateAssignment`, `updateOpsFlag`) in `packages/shared/src/schemas.js`.
+  - Added upstream timeouts to streaming Gemini/Groq and Whisper `/voice/transcribe`, wrapped `extractJSON()` fallback parse to throw `AIUnavailable (503)`, tightened `isOwnedPublicId()` to strict regex, bounded `/api/ops` and `/api/tutor/sessions` queries, removed unused `morgan` & `modelFromRequest`, and added compound indexes on `Quiz ({ user, updatedAt: -1 })` and `Attempt ({ user, createdAt: -1 })`.
+- **Web Client (`519be3d`):**
+  - Moved inline theme script from `client/index.html` to `client/public/theme-init.js` (zero `'unsafe-inline'` in `script-src`).
+  - Added global security headers + CSP in `client/vercel.json` covering verified origins (`va.vercel-scripts.com`, `vitals.vercel-insights.com`, `fonts.googleapis.com`, `fonts.gstatic.com`, `res.cloudinary.com`, `api.cloudinary.com`), preserving `.well-known/assetlinks.json`, SW, manifest, and `/api/*` rewrite.
+  - Restricted Workbox `edumind-api-readonly` to public `/api/catalog` only (all private GETs `NetworkOnly`; offline study data stays in IndexedDB).
+  - Awaited `Promise.allSettled([clearRuntimeCaches(), clearOfflineStore()])` on logout, logoutAll, user switch, and before `401` redirects.
+  - Added `safeHttpUrl()` check in `ResourceList` and `Career.jsx`, migrated remaining direct `localStorage` calls to `safeLocal`, removed unreachable `client/public/offline.html`, and removed unused `VITE_SENTRY_DSN` from `client/.env.example`.
+- **Mobile & CI (`3ae7e0b`):**
+  - Enforced `http`/`https` + non-empty host on `launchUrl` (`markdown_math_view.dart`, `tutor_screen.dart`), validated `https://api.cloudinary.com` + timeouts on avatar upload, deleted `edumind-export.json` after sharing, disposed delete-account `TextEditingController`, removed unused `placeholder_hub_screens.dart`, removed bogus `/progress` fallback on `/flashcards/due`, added `/me/ops` router guard, and normalized `_isAuthEndpoint`.
+  - Moved `sessionEpochProvider` to `providers.dart`, guarded `_captureCookieToken()` and all `OfflineCache.saveJson()` writes against cross-session races, and expanded `OfflineCache.clearUserScope()` / `_clearCacheForSwitch()` to clear focus timer, reminder pref, tour keys, model selection, and local notifications.
+  - Added `network_security_config.xml` (`cleartextTrafficPermitted="false"`) and `data_extraction_rules.xml` (`AndroidManifest.xml`).
+  - Removed debug-signing fallback in `build.gradle.kts` (throws `GradleException` on release tasks without signing credentials), enabled R8 `isMinifyEnabled = true` + `isShrinkResources = true` with defensive `proguard-rules.pro` and `res/raw/keep.xml`.
+  - Updated `.github/workflows/flutter-release.yml` to build `--split-per-abi --target-platform android-arm64,android-arm --obfuscate --split-debug-info`, verify SHA-256 on **each** split APK against `android-twa/twa-manifest.json` (unchanged until Stage 3), upload debug symbols as a workflow artifact only (not published to GitHub Release), and publish `arm64-v8a` + `armeabi-v7a` APKs.
+- **Verified:** `npm run lint` (0 errors), `npm test` (31/31 files, 137/137 tests), `npm --workspace=client run build` (PWA v2.0.0, 86 precache entries), `flutter analyze` (0 issues), `flutter test` (28/28 passed).
+- **Pending real-phone QA:** Tag & test `app-v2.0.0-rc.5` (R8 + obfuscated `arm64-v8a` split APK over `v1.2.0`) before Stage 3 cleanup.
