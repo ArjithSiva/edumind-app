@@ -32,7 +32,15 @@ class SurfaceCard extends StatelessWidget {
     );
 
     if (onTap == null) {
-      return Container(decoration: decoration, padding: padding, child: child);
+      return Material(
+        color: color ?? t.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(color: borderColor ?? t.border, width: 1),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(padding: padding, child: child),
+      );
     }
 
     return Material(

@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/user_model.dart';
+import '../services/local_notifications_service.dart';
 import '../services/offline_cache.dart';
 import '../services/timezone_service.dart';
 import 'providers.dart';
@@ -344,6 +345,7 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   Future<void> _resetLocalSession({String? message}) async {
+    await LocalNotificationsService().cancelAll();
     await ref.read(tokenStoreProvider).clear();
     await ref.read(offlineCacheProvider).clearUserScope();
     ref.read(selectedModelProvider.notifier).select(null);

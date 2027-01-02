@@ -8,8 +8,7 @@ import '../../theme/app_tokens.dart';
 import '../../widgets/feature_tour.dart';
 import '../../widgets/primitives.dart';
 
-/// Modular `Me` hub routing to dedicated sub-pages (Insights, Career, Friends, Groups)
-/// and clean Phase 7 entry points (Settings, Notifications, Share Card, Ops, About).
+/// Modular `Me` hub routing to dedicated sub-pages.
 class MeScreen extends ConsumerWidget {
   const MeScreen({super.key});
 
@@ -98,6 +97,20 @@ class MeScreen extends ConsumerWidget {
               Text('Account & App', style: Theme.of(context).textTheme.labelMedium),
               const SizedBox(height: 8),
               _HubTile(
+                icon: LucideIcons.bell,
+                title: 'Notifications',
+                subtitle: 'Requests, nudges, replies & due reminders',
+                onTap: () => context.push('/me/notifications'),
+              ),
+              const SizedBox(height: 8),
+              _HubTile(
+                icon: LucideIcons.settings,
+                title: 'Settings',
+                subtitle: 'Theme, reminders, avatar, accessibility, export & delete',
+                onTap: () => context.push('/me/settings'),
+              ),
+              const SizedBox(height: 8),
+              _HubTile(
                 icon: LucideIcons.mailCheck,
                 title: 'Verify email',
                 subtitle: (user?.isEmailVerified ?? false) ? 'Verified' : 'Confirm your email address',
@@ -112,6 +125,22 @@ class MeScreen extends ConsumerWidget {
                   context,
                   onComplete: () => ref.read(authStateProvider.notifier).markTourDone(),
                 ),
+              ),
+              if (user?.isAdmin == true) ...[
+                const SizedBox(height: 8),
+                _HubTile(
+                  icon: LucideIcons.activity,
+                  title: 'Owner Ops',
+                  subtitle: 'Provider health, latency & feature flags',
+                  onTap: () => context.push('/me/ops'),
+                ),
+              ],
+              const SizedBox(height: 8),
+              _HubTile(
+                icon: LucideIcons.info,
+                title: 'About EduMind',
+                subtitle: 'Version info & AI data notice',
+                onTap: () => context.push('/me/about'),
               ),
               const SizedBox(height: 14),
               OutlinedButton.icon(

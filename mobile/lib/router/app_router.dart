@@ -8,10 +8,14 @@ import '../screens/auth/register_screen.dart';
 import '../screens/auth/reset_password_screen.dart';
 import '../screens/auth/verify_email_screen.dart';
 import '../screens/library/library_screen.dart';
+import '../screens/me/about/about_screen.dart';
 import '../screens/me/career/career_screen.dart';
 import '../screens/me/groups/groups_screen.dart';
 import '../screens/me/insights/insights_screen.dart';
 import '../screens/me/me_screen.dart';
+import '../screens/me/notifications/notifications_screen.dart';
+import '../screens/me/ops/ops_screen.dart';
+import '../screens/me/settings/settings_screen.dart';
 import '../screens/me/social/friends_screen.dart';
 import '../screens/practice/practice_screen.dart';
 import '../screens/shell_screen.dart';
@@ -94,6 +98,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/me/groups',
         builder: (_, _) => const GroupsScreen(),
+      ),
+      GoRoute(
+        path: '/me/settings',
+        builder: (_, _) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: '/me/notifications',
+        builder: (_, _) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: '/me/ops',
+        builder: (_, _) => const OpsScreen(),
+      ),
+      GoRoute(
+        path: '/me/about',
+        builder: (_, _) => const AboutScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

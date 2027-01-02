@@ -439,3 +439,20 @@ Verified: `npm run lint` (clean), `npm test` (58/58 across 15 files), client pro
   - `lib/screens/me/social/friends_screen.dart`: Friends & Duo Streaks, invite code copy/share, opt-in global leaderboard, XP/level & weekly streak freeze (invalidates `dashboardProvider`), Badges, confirmation dialogs, Demo read-only guard.
   - `lib/screens/me/groups/groups_screen.dart`: create/join study groups, copy/share code, opt-in partner matching, leave confirmation, and async Group Board with **ETag `If-None-Match` polling (`validateStatus` accepts `304`)** paused on leave/background (`WidgetsBindingObserver`).
 - **Verified:** `flutter analyze` (0 issues), `flutter test` (24/24 passing across `phase0`–`phase6`, incl. `320px` charts, heatmap, and `MeScreen` hub). Not tested on a real phone yet.
+
+### Native Flutter Android App (`flutter-app` branch) — Phase 7 (2027-01-02)
+- **Phase 6 parity spot-check (deferred optional extras after v2.0.0-rc phone test):** Editable Exam Readiness weight sliders, inline roadmap milestone toggle checkboxes, friend nudges/shared goals, and group post replies/pin/report/delete can be added cleanly as a post-RC polish pass.
+- **Local notifications & Android CI readiness:**
+  - Added `flutter_local_notifications` (`23.2.0`) and `timezone` (`0.11.2`).
+  - Enabled `isCoreLibraryDesugaringEnabled = true` + `coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")` in `mobile/android/app/build.gradle.kts`.
+  - Added `POST_NOTIFICATIONS` permission in `AndroidManifest.xml` (uses **inexact** `AndroidScheduleMode.inexactAllowWhileIdle`, zero exact-alarm permissions).
+  - `lib/services/local_notifications_service.dart` schedules daily reminders via `TimezoneService` IANA zone and cancels all on logout/account deletion (`AuthNotifier._resetLocalSession`).
+- **Global accessibility & Material ripple fix:**
+  - Wired `textSize`, `highContrast`, and `reducedMotion` globally via `MediaQuery` in `lib/main.dart`.
+  - Updated `SurfaceCard` (`lib/widgets/primitives.dart`) to use `Material` so `SwitchListTile`/`ListTile` ripples work cleanly in Flutter `3.50`.
+- **Phase 7 screens & routes (`/me/settings`, `/me/notifications`, `/me/ops`, `/me/about`):**
+  - `settings_screen.dart`: theme selector, local reminder toggle, Cloudinary avatar upload/remove (`512×512`, `imageQuality: 85`), accessibility toggles, `"Test all providers"`, Share Card toggle/link, JSON export (`path_provider` + `share_plus`), `logout-all` & `DELETE /me` with confirmations and Demo guards.
+  - `notifications_screen.dart`: inbox with mark read/all, dismiss, and tap-to-navigate.
+  - `ops_screen.dart` (admin-gated via `user.isAdmin`): provider health, p50/p95 latency, feature flags, test email.
+  - `about_screen.dart`: version `v2.0.0 (build 20000)` + full `AiDataNotice`.
+- **Verified:** `flutter analyze` (0 issues), `flutter test` (28/28 passing across `phase0`–`phase7`, incl. `320px` + `1.24×` XL text scale `SettingsScreen`, `AboutScreen`, and admin-gated `Owner Ops`). Not tested on a real phone yet.
