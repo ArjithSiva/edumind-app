@@ -41,12 +41,15 @@ class _CareerScreenState extends ConsumerState<CareerScreen> {
       _loading = true;
       _error = null;
     });
+    final epoch = ref.read(sessionEpochProvider);
     final user = ref.read(authStateProvider).user;
     final cache = ref.read(offlineCacheProvider);
     try {
       final res = await ref.read(apiClientProvider).dio.get<Map<String, dynamic>>('/roadmap');
       final data = res.data ?? const {};
-      if (user != null && !user.isDemo) await cache.saveJson('me_career', data);
+      if (user != null && !user.isDemo && ref.read(sessionEpochProvider) == epoch) {
+        await cache.saveJson('me_career', data);
+      }
       _apply(data);
     } catch (e) {
       final cached = await cache.readJson('me_career');

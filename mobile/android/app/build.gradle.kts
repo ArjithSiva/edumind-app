@@ -67,10 +67,23 @@ android {
 
     buildTypes {
         release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             if (hasEnvSigning || hasPropsSigning) {
                 signingConfig = signingConfigs.getByName("release")
             } else {
-                signingConfig = signingConfigs.getByName("debug")
+                val isReleaseTask = gradle.startParameter.taskNames.any {
+                    it.contains("Release", ignoreCase = true)
+                }
+                if (isReleaseTask) {
+                    throw GradleException(
+                        "Release signing credentials are missing. Provide ANDROID_KEYSTORE_* env vars or android/key.properties — refusing to fall back to debug signing."
+                    )
+                }
             }
         }
     }

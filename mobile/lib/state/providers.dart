@@ -32,10 +32,24 @@ class SelectedModelNotifier extends Notifier<AiModelInfo?> {
   void select(AiModelInfo? model) => state = model;
 }
 
+final sessionEpochProvider = NotifierProvider<SessionEpochNotifier, int>(
+  SessionEpochNotifier.new,
+);
+
+/// Incremented whenever the active session changes (login/demo/logout/switch)
+/// so cached providers and in-flight requests drop stale data.
+class SessionEpochNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void bump() => state = state + 1;
+}
+
 final apiClientProvider = Provider<ApiClient>((ref) {
   final store = ref.watch(tokenStoreProvider);
   return ApiClient(
     tokenStore: store,
+    sessionEpochReader: () => ref.read(sessionEpochProvider),
     onUnauthorized: () {
       ref.read(authExpiredCounterProvider.notifier).notifyExpired();
     },

@@ -80,7 +80,9 @@ class MarkdownMathView extends StatelessWidget {
           onTapLink: (_, href, _) {
             if (href == null) return;
             final uri = Uri.tryParse(href);
-            if (uri != null) {
+            if (uri != null &&
+                (uri.scheme == 'https' || uri.scheme == 'http') &&
+                uri.host.isNotEmpty) {
               launchUrl(uri, mode: LaunchMode.externalApplication);
             }
           },

@@ -42,6 +42,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       _loading = true;
       _error = null;
     });
+    final epoch = ref.read(sessionEpochProvider);
     final user = ref.read(authStateProvider).user;
     final cache = ref.read(offlineCacheProvider);
     final client = ref.read(apiClientProvider);
@@ -57,7 +58,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       final w = results[1].data ?? const {};
       final e = results[2].data ?? const {};
       final r = results[3].data ?? const {};
-      if (user != null && !user.isDemo) {
+      if (user != null && !user.isDemo && ref.read(sessionEpochProvider) == epoch) {
         await cache.saveJson('me_insights', {'p': p, 'w': w, 'e': e, 'r': r});
       }
       if (!mounted) return;

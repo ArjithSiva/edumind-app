@@ -45,13 +45,16 @@ class _GroupsScreenState extends ConsumerState<GroupsScreen> {
       _loading = true;
       _error = null;
     });
+    final epoch = ref.read(sessionEpochProvider);
     final user = ref.read(authStateProvider).user;
     final cache = ref.read(offlineCacheProvider);
     final client = ref.read(apiClientProvider);
     try {
       final res = await client.dio.get<Map<String, dynamic>>('/groups');
       final data = res.data ?? const {};
-      if (user != null && !user.isDemo) await cache.saveJson('me_groups', data);
+      if (user != null && !user.isDemo && ref.read(sessionEpochProvider) == epoch) {
+        await cache.saveJson('me_groups', data);
+      }
       final profile = (data['profile'] as Map<String, dynamic>?) ?? const {};
       List<Map<String, dynamic>> matches = const [];
       if (profile['lookingForGroup'] == true) {

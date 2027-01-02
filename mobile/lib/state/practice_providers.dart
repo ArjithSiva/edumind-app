@@ -5,7 +5,7 @@ import '../state/auth_state.dart';
 import '../state/providers.dart';
 
 final savedQuestionsProvider = FutureProvider<List<SavedQuestionItem>>((ref) async {
-  ref.watch(sessionEpochProvider);
+  final epoch = ref.watch(sessionEpochProvider);
   final user = ref.read(authStateProvider).user;
   final cache = ref.read(offlineCacheProvider);
   final client = ref.read(apiClientProvider);
@@ -13,7 +13,7 @@ final savedQuestionsProvider = FutureProvider<List<SavedQuestionItem>>((ref) asy
   try {
     final res = await client.dio.get<Map<String, dynamic>>('/quiz/saved');
     final data = res.data ?? const {};
-    if (user != null && !user.isDemo) {
+    if (user != null && !user.isDemo && ref.read(sessionEpochProvider) == epoch) {
       await cache.saveJson('quiz_saved', data);
     }
     final raw = data['questions'];
@@ -33,7 +33,7 @@ final savedQuestionsProvider = FutureProvider<List<SavedQuestionItem>>((ref) asy
 });
 
 final quizHistoryProvider = FutureProvider<List<QuizAttemptItem>>((ref) async {
-  ref.watch(sessionEpochProvider);
+  final epoch = ref.watch(sessionEpochProvider);
   final user = ref.read(authStateProvider).user;
   final cache = ref.read(offlineCacheProvider);
   final client = ref.read(apiClientProvider);
@@ -41,7 +41,7 @@ final quizHistoryProvider = FutureProvider<List<QuizAttemptItem>>((ref) async {
   try {
     final res = await client.dio.get<Map<String, dynamic>>('/quiz/history/all');
     final data = res.data ?? const {};
-    if (user != null && !user.isDemo) {
+    if (user != null && !user.isDemo && ref.read(sessionEpochProvider) == epoch) {
       await cache.saveJson('quiz_history', data);
     }
     final raw = data['attempts'];
@@ -61,7 +61,7 @@ final quizHistoryProvider = FutureProvider<List<QuizAttemptItem>>((ref) async {
 });
 
 final mockOverviewProvider = FutureProvider<MockOverviewSnapshot>((ref) async {
-  ref.watch(sessionEpochProvider);
+  final epoch = ref.watch(sessionEpochProvider);
   final user = ref.read(authStateProvider).user;
   final cache = ref.read(offlineCacheProvider);
   final client = ref.read(apiClientProvider);
@@ -69,7 +69,7 @@ final mockOverviewProvider = FutureProvider<MockOverviewSnapshot>((ref) async {
   try {
     final res = await client.dio.get<Map<String, dynamic>>('/mock');
     final data = res.data ?? const {};
-    if (user != null && !user.isDemo) {
+    if (user != null && !user.isDemo && ref.read(sessionEpochProvider) == epoch) {
       await cache.saveJson('mock_overview', data);
     }
     return _buildMockSnapshot(data, fromCache: false);

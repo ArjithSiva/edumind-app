@@ -56,6 +56,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (loc == '/boot' || loc == '/login' || loc == '/register') {
         return '/today';
       }
+      if (loc == '/me/ops' && !(auth.user?.isAdmin ?? false)) {
+        return '/me';
+      }
       return null;
     },
     routes: [

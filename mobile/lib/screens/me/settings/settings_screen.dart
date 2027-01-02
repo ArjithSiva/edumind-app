@@ -75,6 +75,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       final sign = signRes.data!;
       final uploadUrl = sign['uploadUrl']?.toString() ??
           'https://api.cloudinary.com/v1_1/${sign['cloudName']}/image/upload';
+      final uploadUri = Uri.tryParse(uploadUrl);
+      if (uploadUri == null ||
+          uploadUri.scheme != 'https' ||
+          uploadUri.host != 'api.cloudinary.com') {
+        throw Exception('Untrusted upload destination.');
+      }
       final formData = FormData.fromMap({
         'file': await MultipartFile.fromFile(xfile.path, filename: 'avatar.jpg'),
         'api_key': sign['apiKey'],
@@ -83,7 +89,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         'folder': sign['folder'],
         if (sign['publicId'] != null) 'public_id': sign['publicId'],
       });
-      final upRes = await Dio().post<Map<String, dynamic>>(uploadUrl, data: formData);
+      final uploadDio = Dio(
+        BaseOptions(
+          connectTimeout: const Duration(seconds: 20),
+          sendTimeout: const Duration(seconds: 45),
+          receiveTimeout: const Duration(seconds: 45),
+        ),
+      );
+      final upRes = await uploadDio.post<Map<String, dynamic>>(uploadUri.toString(), data: formData);
       final publicId = upRes.data?['public_id']?.toString();
       final bytes = (upRes.data?['bytes'] as num?)?.toInt() ?? 0;
       if (publicId != null && publicId.isNotEmpty) {
@@ -154,20 +167,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       _busy = true;
       _error = null;
     });
+    File? exportFile;
     try {
       final res = await ref.read(apiClientProvider).dio.get<Map<String, dynamic>>('/auth/export');
       final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/edumind-export.json');
-      await file.writeAsString(const JsonEncoder.withIndent('  ').convert(res.data ?? const {}));
+      exportFile = File('${dir.path}/edumind-export.json');
+      await exportFile.writeAsString(const JsonEncoder.withIndent('  ').convert(res.data ?? const {}));
       await SharePlus.instance.share(
         ShareParams(
-          files: [XFile(file.path, mimeType: 'application/json')],
+          files: [XFile(exportFile.path, mimeType: 'application/json')],
           title: 'EduMind AI Data Export',
         ),
       );
     } catch (e) {
       if (mounted) setState(() => _error = extractApiError(e, 'Could not export account data.'));
     } finally {
+      if (exportFile != null) {
+        try {
+          if (await exportFile.exists()) await exportFile.delete();
+        } catch (_) {}
+      }
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -196,26 +215,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final user = ref.read(authStateProvider).user;
     if (user == null) return;
     final ctrl = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete account permanently?'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('Type ${user.email} to confirm permanent deletion.'),
-            const SizedBox(height: 10),
-            TextField(controller: ctrl, decoration: const InputDecoration(labelText: 'Confirm email')),
+    try {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Delete account permanently?'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('Type ${user.email} to confirm permanent deletion.'),
+              const SizedBox(height: 10),
+              TextField(controller: ctrl, decoration: const InputDecoration(labelText: 'Confirm email')),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Delete')),
           ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Delete')),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    try {
+      );
+      if (ok != true) return;
       await ref.read(apiClientProvider).dio.delete<void>(
         '/auth/me',
         data: {'confirmEmail': ctrl.text.trim()},
@@ -223,6 +242,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       await ref.read(authStateProvider.notifier).logout();
     } catch (e) {
       if (mounted) setState(() => _error = extractApiError(e, 'Could not delete account.'));
+    } finally {
+      ctrl.dispose();
     }
   }
 

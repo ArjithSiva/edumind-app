@@ -64,6 +64,7 @@ class ApiClient {
     this.onUnauthorized,
     this.timezoneService = const TimezoneService(),
     this.modelHeadersProvider,
+    this.sessionEpochReader,
     Dio? dio,
   }) : dio = dio ??
             Dio(
@@ -91,6 +92,8 @@ class ApiClient {
   final void Function()? onUnauthorized;
   final TimezoneService timezoneService;
   final Map<String, String> Function()? modelHeadersProvider;
+  final int Function()? sessionEpochReader;
+  static const String _epochExtraKey = '_edumind_session_epoch';
 
   static const Set<String> _authPaths = {
     '/auth/login',
@@ -102,13 +105,18 @@ class ApiClient {
   };
 
   bool _isAuthEndpoint(String path) {
-    return _authPaths.any((p) => path.endsWith(p));
+    final normalized = path.split('?').first.replaceAll(RegExp(r'/+$'), '');
+    final apiTrimmed = normalized.startsWith('/api/')
+        ? normalized.substring(4)
+        : normalized;
+    return _authPaths.contains(apiTrimmed);
   }
 
   Future<void> _onRequest(
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
+    options.extra[_epochExtraKey] = sessionEpochReader?.call() ?? 0;
     options.headers['X-Timezone'] = await timezoneService.getIanaTimezone();
     final modelHeaders = modelHeadersProvider?.call();
     if (modelHeaders != null && modelHeaders.isNotEmpty) {
@@ -142,6 +150,11 @@ class ApiClient {
   }
 
   Future<void> _captureCookieToken(Response<dynamic> response) async {
+    final startEpoch = response.requestOptions.extra[_epochExtraKey];
+    final currentEpoch = sessionEpochReader?.call();
+    if (startEpoch is int && currentEpoch != null && startEpoch != currentEpoch) {
+      return; // Request started in a previous session — ignore stale Set-Cookie.
+    }
     final setCookies = response.headers['set-cookie'];
     if (setCookies == null || setCookies.isEmpty) return;
 

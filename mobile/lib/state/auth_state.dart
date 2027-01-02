@@ -6,6 +6,7 @@ import '../services/local_notifications_service.dart';
 import '../services/offline_cache.dart';
 import '../services/timezone_service.dart';
 import 'providers.dart';
+export 'providers.dart' show sessionEpochProvider, SessionEpochNotifier;
 
 enum AuthStatus { booting, authenticated, unauthenticated }
 
@@ -45,17 +46,6 @@ class AuthState {
 
 /// Bumped on logout, `logout-all`, `401`, or demo switch so all user-scoped
 /// Riverpod providers cleanly reset.
-final sessionEpochProvider = NotifierProvider<SessionEpochNotifier, int>(
-  SessionEpochNotifier.new,
-);
-
-class SessionEpochNotifier extends Notifier<int> {
-  @override
-  int build() => 0;
-
-  void bump() => state = state + 1;
-}
-
 final offlineCacheProvider = Provider<OfflineCache>((ref) => OfflineCache());
 
 final authStateProvider = NotifierProvider<AuthNotifier, AuthState>(
@@ -340,8 +330,11 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   Future<void> _clearCacheForSwitch() async {
+    await LocalNotificationsService().cancelAll();
     await ref.read(tokenStoreProvider).clear();
     await ref.read(offlineCacheProvider).clearUserScope();
+    ref.read(selectedModelProvider.notifier).select(null);
+    ref.read(sessionEpochProvider.notifier).bump();
   }
 
   Future<void> _resetLocalSession({String? message}) async {

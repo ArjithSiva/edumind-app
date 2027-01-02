@@ -3,7 +3,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/user_model.dart';
-import '../state/auth_state.dart';
 import '../state/providers.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';

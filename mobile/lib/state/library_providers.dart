@@ -5,7 +5,7 @@ import '../state/auth_state.dart';
 import '../state/providers.dart';
 
 final notesListProvider = FutureProvider<({List<NoteSourceItem> items, bool fromCache})>((ref) async {
-  ref.watch(sessionEpochProvider);
+  final epoch = ref.watch(sessionEpochProvider);
   final user = ref.read(authStateProvider).user;
   final cache = ref.read(offlineCacheProvider);
   final client = ref.read(apiClientProvider);
@@ -13,7 +13,7 @@ final notesListProvider = FutureProvider<({List<NoteSourceItem> items, bool from
   try {
     final res = await client.dio.get<Map<String, dynamic>>('/notes');
     final data = res.data ?? const {};
-    if (user != null && !user.isDemo) {
+    if (user != null && !user.isDemo && ref.read(sessionEpochProvider) == epoch) {
       await cache.saveJson('notes_list', data);
     }
     final raw = data['notes'];
@@ -35,7 +35,7 @@ final notesListProvider = FutureProvider<({List<NoteSourceItem> items, bool from
 });
 
 final flashcardsProvider = FutureProvider<FlashcardsDueSnapshot>((ref) async {
-  ref.watch(sessionEpochProvider);
+  final epoch = ref.watch(sessionEpochProvider);
   final user = ref.read(authStateProvider).user;
   final cache = ref.read(offlineCacheProvider);
   final client = ref.read(apiClientProvider);
@@ -47,7 +47,7 @@ final flashcardsProvider = FutureProvider<FlashcardsDueSnapshot>((ref) async {
     ]);
     final dueData = responses[0].data ?? const {};
     final allData = responses[1].data ?? const {};
-    if (user != null && !user.isDemo) {
+    if (user != null && !user.isDemo && ref.read(sessionEpochProvider) == epoch) {
       await cache.saveJson('flashcards_due', dueData);
       await cache.saveJson('flashcards_all', allData);
     }

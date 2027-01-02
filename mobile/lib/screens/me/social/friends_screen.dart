@@ -46,6 +46,7 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
       _loading = true;
       _error = null;
     });
+    final epoch = ref.read(sessionEpochProvider);
     final user = ref.read(authStateProvider).user;
     final cache = ref.read(offlineCacheProvider);
     final client = ref.read(apiClientProvider);
@@ -62,7 +63,7 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
               ?.whereType<Map<String, dynamic>>()
               .toList() ??
           const [];
-      if (user != null && !user.isDemo) {
+      if (user != null && !user.isDemo && ref.read(sessionEpochProvider) == epoch) {
         await cache.saveJson('me_friends', {'f': f, 'g': g});
       }
       if (!mounted) return;

@@ -736,7 +736,11 @@ class _MessageBubble extends StatelessWidget {
                     label: Text(r.title, maxLines: 1, overflow: TextOverflow.ellipsis),
                     onPressed: () {
                       final uri = Uri.tryParse(r.url);
-                      if (uri != null) launchUrl(uri, mode: LaunchMode.externalApplication);
+                      if (uri != null &&
+                          (uri.scheme == 'https' || uri.scheme == 'http') &&
+                          uri.host.isNotEmpty) {
+                        launchUrl(uri, mode: LaunchMode.externalApplication);
+                      }
                     },
                   );
                 }).toList(),

@@ -5,7 +5,7 @@ import '../state/auth_state.dart';
 import '../state/providers.dart';
 
 final dashboardProvider = FutureProvider<DashboardSnapshot>((ref) async {
-  ref.watch(sessionEpochProvider);
+  final epoch = ref.watch(sessionEpochProvider);
   final user = ref.read(authStateProvider).user;
   final cache = ref.read(offlineCacheProvider);
   final client = ref.read(apiClientProvider);
@@ -14,18 +14,21 @@ final dashboardProvider = FutureProvider<DashboardSnapshot>((ref) async {
     final responses = await Future.wait([
       client.dio.get<Map<String, dynamic>>('/progress'),
       client.dio.get<Map<String, dynamic>>('/progress/activity'),
-      client.dio
-          .get<Map<String, dynamic>>('/flashcards/due')
-          .catchError((_) => client.dio.get<Map<String, dynamic>>('/progress')),
     ]);
     final progressData = responses[0].data ?? const {};
     final activityData = responses[1].data ?? const {};
-    final dueData = responses[2].data ?? const {};
-    final dueCount = dueData['cards'] is List
-        ? (dueData['cards'] as List).length
-        : (dueData['dueCount'] as num?)?.toInt() ?? 0;
+    var dueCount = 0;
+    try {
+      final dueRes = await client.dio.get<Map<String, dynamic>>('/flashcards/due');
+      final dueData = dueRes.data ?? const {};
+      dueCount = dueData['cards'] is List
+          ? (dueData['cards'] as List).length
+          : (dueData['dueCount'] as num?)?.toInt() ?? 0;
+    } catch (_) {
+      dueCount = 0;
+    }
 
-    if (user != null && !user.isDemo) {
+    if (user != null && !user.isDemo && ref.read(sessionEpochProvider) == epoch) {
       await cache.saveJson('dashboard_progress', progressData);
       await cache.saveJson('dashboard_activity', activityData);
     }
@@ -67,7 +70,7 @@ DashboardSnapshot _buildDashboard(
 }
 
 final plannerProvider = FutureProvider<PlannerSnapshot>((ref) async {
-  ref.watch(sessionEpochProvider);
+  final epoch = ref.watch(sessionEpochProvider);
   final user = ref.read(authStateProvider).user;
   final cache = ref.read(offlineCacheProvider);
   final client = ref.read(apiClientProvider);
@@ -75,7 +78,7 @@ final plannerProvider = FutureProvider<PlannerSnapshot>((ref) async {
   try {
     final res = await client.dio.get<Map<String, dynamic>>('/planner');
     final data = res.data ?? const {};
-    if (user != null && !user.isDemo) {
+    if (user != null && !user.isDemo && ref.read(sessionEpochProvider) == epoch) {
       await cache.saveJson('planner', data);
     }
     return PlannerSnapshot.fromJson(data, fromCache: false);
@@ -89,7 +92,7 @@ final plannerProvider = FutureProvider<PlannerSnapshot>((ref) async {
 });
 
 final assignmentsProvider = FutureProvider<({List<AssignmentItem> items, bool fromCache})>((ref) async {
-  ref.watch(sessionEpochProvider);
+  final epoch = ref.watch(sessionEpochProvider);
   final user = ref.read(authStateProvider).user;
   final cache = ref.read(offlineCacheProvider);
   final client = ref.read(apiClientProvider);
@@ -97,7 +100,7 @@ final assignmentsProvider = FutureProvider<({List<AssignmentItem> items, bool fr
   try {
     final res = await client.dio.get<Map<String, dynamic>>('/assignments');
     final data = res.data ?? const {};
-    if (user != null && !user.isDemo) {
+    if (user != null && !user.isDemo && ref.read(sessionEpochProvider) == epoch) {
       await cache.saveJson('assignments', data);
     }
     final raw = data['assignments'];

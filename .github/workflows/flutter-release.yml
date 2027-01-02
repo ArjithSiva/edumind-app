@@ -111,7 +111,7 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/edumind-release.jks"
           test -s "$RUNNER_TEMP/edumind-release.jks"
 
-      - name: Build signed release APK
+      - name: Build signed split release APKs (arm64-v8a & armeabi-v7a, R8 + obfuscated)
         working-directory: mobile
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/edumind-release.jks
@@ -119,60 +119,79 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          mkdir -p ../dist-symbols
           # AGP 9.3.1 auto-installs compileSdk 37 on ubuntu-latest when licenses are pre-accepted.
           flutter build apk --release \
+            --split-per-abi \
+            --target-platform android-arm64,android-arm \
+            --obfuscate \
+            --split-debug-info=../dist-symbols \
             --build-name="${{ steps.version.outputs.version_name }}" \
             --build-number="${{ steps.version.outputs.version_code }}"
 
-      - name: Verify APK signature matches TWA manifest fingerprint
+      - name: Verify each split APK signature matches TWA manifest fingerprint
         run: |
-          APK_PATH="mobile/build/app/outputs/flutter-apk/app-release.apk"
-          test -s "$APK_PATH"
-
           APKSIGNER="$(find "${ANDROID_HOME}/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
           if [ -z "$APKSIGNER" ]; then
             echo "::error::apksigner not found under $ANDROID_HOME/build-tools"
             exit 1
           fi
 
-          CERT_OUTPUT="$("$APKSIGNER" verify --print-certs "$APK_PATH")"
-          echo "$CERT_OUTPUT"
-
-          ACTUAL_SHA256="$(echo "$CERT_OUTPUT" | grep -i 'SHA-256 digest:' | head -n 1 | awk '{print toupper($NF)}' | tr -d ':')"
           EXPECTED_SHA256="$(jq -r '.fingerprints[0].value' android-twa/twa-manifest.json | tr '[:lower:]' '[:upper:]' | tr -d ':')"
-
           echo "Expected SHA-256: $EXPECTED_SHA256"
-          echo "Actual SHA-256:   $ACTUAL_SHA256"
 
-          if [ "$ACTUAL_SHA256" != "$EXPECTED_SHA256" ]; then
-            echo "::error::APK signing certificate SHA-256 does not match android-twa/twa-manifest.json!"
-            exit 1
-          fi
-          echo "Signing certificate SHA-256 matches TWA v1.2.0 fingerprint."
+          for ABI in arm64-v8a armeabi-v7a; do
+            APK_PATH="mobile/build/app/outputs/flutter-apk/app-${ABI}-release.apk"
+            test -s "$APK_PATH"
+            CERT_OUTPUT="$("$APKSIGNER" verify --print-certs "$APK_PATH")"
+            echo "=== ${ABI} ==="
+            echo "$CERT_OUTPUT"
+            ACTUAL_SHA256="$(echo "$CERT_OUTPUT" | grep -i 'SHA-256 digest:' | head -n 1 | awk '{print toupper($NF)}' | tr -d ':')"
+            echo "Actual SHA-256 (${ABI}): $ACTUAL_SHA256"
+            if [ "$ACTUAL_SHA256" != "$EXPECTED_SHA256" ]; then
+              echo "::error::APK signing certificate SHA-256 (${ABI}) does not match android-twa/twa-manifest.json!"
+              exit 1
+            fi
+          done
+          echo "All split APK signing certificates match TWA v1.2.0 fingerprint."
 
-      - name: Prepare release asset and SHA-256 checksum
+      - name: Prepare release assets and SHA-256 checksums
         id: asset
         run: |
           TAG="${{ steps.version.outputs.tag }}"
-          APK_NAME="EduMind-AI-${TAG}.apk"
+          ARM64_NAME="EduMind-AI-${TAG}-arm64-v8a.apk"
+          ARM32_NAME="EduMind-AI-${TAG}-armeabi-v7a.apk"
           mkdir -p dist-apk
-          cp mobile/build/app/outputs/flutter-apk/app-release.apk "dist-apk/${APK_NAME}"
-          (cd dist-apk && sha256sum "${APK_NAME}" > "${APK_NAME}.sha256")
-          CHECKSUM=$(awk '{print $1}' "dist-apk/${APK_NAME}.sha256")
-          echo "apk_name=$APK_NAME" >> "$GITHUB_OUTPUT"
-          echo "sha256=$CHECKSUM" >> "$GITHUB_OUTPUT"
+          cp mobile/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "dist-apk/${ARM64_NAME}"
+          cp mobile/build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "dist-apk/${ARM32_NAME}"
+          (cd dist-apk && sha256sum "${ARM64_NAME}" > "${ARM64_NAME}.sha256" && sha256sum "${ARM32_NAME}" > "${ARM32_NAME}.sha256")
+          ARM64_SHA=$(awk '{print $1}' "dist-apk/${ARM64_NAME}.sha256")
+          ARM32_SHA=$(awk '{print $1}' "dist-apk/${ARM32_NAME}.sha256")
+          echo "arm64_name=$ARM64_NAME" >> "$GITHUB_OUTPUT"
+          echo "arm32_name=$ARM32_NAME" >> "$GITHUB_OUTPUT"
+          echo "arm64_sha256=$ARM64_SHA" >> "$GITHUB_OUTPUT"
+          echo "arm32_sha256=$ARM32_SHA" >> "$GITHUB_OUTPUT"
+          ls -lh dist-apk/
 
       - name: Clean up release keystore from runner
         if: always()
         run: rm -f "$RUNNER_TEMP/edumind-release.jks"
 
-      - name: Upload APK artifact
+      - name: Upload APK artifacts
         uses: actions/upload-artifact@v7
         with:
           name: EduMind-AI-${{ steps.version.outputs.tag }}
           path: |
-            dist-apk/${{ steps.asset.outputs.apk_name }}
-            dist-apk/${{ steps.asset.outputs.apk_name }}.sha256
+            dist-apk/${{ steps.asset.outputs.arm64_name }}
+            dist-apk/${{ steps.asset.outputs.arm64_name }}.sha256
+            dist-apk/${{ steps.asset.outputs.arm32_name }}
+            dist-apk/${{ steps.asset.outputs.arm32_name }}.sha256
+
+      - name: Upload obfuscation debug symbols (workflow artifact only — NOT published)
+        uses: actions/upload-artifact@v7
+        with:
+          name: EduMind-AI-${{ steps.version.outputs.tag }}-symbols
+          path: dist-symbols/
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/app-v')
@@ -182,13 +201,20 @@ jobs:
           prerelease: ${{ steps.version.outputs.prerelease == 'true' }}
           generate_release_notes: true
           body: |
-            Download `${{ steps.asset.outputs.apk_name }}` and install it on your Android device (installs cleanly over `com.edumind.app` v1.2.0).
+            Download the APK matching your Android device (installs cleanly over `com.edumind.app` v1.2.0):
 
-            - **Type:** Native Flutter Android app (`com.edumind.app`)
-            - **Version:** `${{ steps.version.outputs.version_name }}` (`versionCode ${{ steps.version.outputs.version_code }}`)
+            - **Recommended (most modern phones):** `${{ steps.asset.outputs.arm64_name }}`
+              - SHA-256: `${{ steps.asset.outputs.arm64_sha256 }}`
+            - **Older 32-bit Android phones:** `${{ steps.asset.outputs.arm32_name }}`
+              - SHA-256: `${{ steps.asset.outputs.arm32_sha256 }}`
+
+            Details:
+            - **Type:** Native Flutter Android app (`com.edumind.app`, R8-minified + Dart-obfuscated)
+            - **Version:** `${{ steps.version.outputs.version_name }}` (base `versionCode ${{ steps.version.outputs.version_code }}`; split APKs use ABI-offset codes `> 10200`)
             - **Signing:** Verified release keystore matching `v1.2.0` SHA-256
             - **API Base:** `https://edumind-app.vercel.app/api`
-            - **File SHA-256:** `${{ steps.asset.outputs.sha256 }}`
           files: |
-            dist-apk/${{ steps.asset.outputs.apk_name }}
-            dist-apk/${{ steps.asset.outputs.apk_name }}.sha256
+            dist-apk/${{ steps.asset.outputs.arm64_name }}
+            dist-apk/${{ steps.asset.outputs.arm64_name }}.sha256
+            dist-apk/${{ steps.asset.outputs.arm32_name }}
+            dist-apk/${{ steps.asset.outputs.arm32_name }}.sha256

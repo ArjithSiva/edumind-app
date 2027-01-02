@@ -12,6 +12,8 @@ class OfflineCache {
   static const String _userKey = 'edumind_cache_user';
   static const String _userPrefix = 'edumind_cache_u_';
   static const String _tourPrefix = 'edumind-tour-done:';
+  static const String _focusTimerKey = 'edumind_active_focus_timer';
+  static const String _localReminderKey = 'edumind_local_reminder_enabled';
 
   Future<void> saveUser(EduMindUser user) async {
     if (user.isDemo) return;
@@ -66,7 +68,11 @@ class OfflineCache {
     final prefs = await SharedPreferences.getInstance();
     final keys = prefs.getKeys().toList();
     for (final k in keys) {
-      if (k == _userKey || k.startsWith(_userPrefix)) {
+      if (k == _userKey ||
+          k == _focusTimerKey ||
+          k == _localReminderKey ||
+          k.startsWith(_userPrefix) ||
+          k.startsWith(_tourPrefix)) {
         await prefs.remove(k);
       }
     }
