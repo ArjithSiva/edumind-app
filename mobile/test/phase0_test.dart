@@ -1,11 +1,26 @@
 import 'package:edumind_app/main.dart';
+import 'package:edumind_app/models/user_model.dart';
 import 'package:edumind_app/services/api_client.dart';
 import 'package:edumind_app/services/token_store.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:edumind_app/state/auth_state.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _FakeAuthedNotifier extends AuthNotifier {
+  @override
+  AuthState build() => const AuthState(
+        status: AuthStatus.authenticated,
+        user: EduMindUser(
+          id: 'u1',
+          name: 'Test Learner',
+          email: 'learner@edumind.dev',
+          subjects: ['Data Structures'],
+        ),
+      );
+}
 
 void main() {
   group('Set-Cookie parser', () {
@@ -47,9 +62,14 @@ void main() {
     });
   });
 
-  testWidgets('App shell renders 5 tabs and LaTeX check on Tutor', (tester) async {
+  testWidgets('Authenticated shell renders 5 tabs and LaTeX check on Tutor', (tester) async {
     SharedPreferences.setMockInitialValues({});
-    await tester.pumpWidget(const ProviderScope(child: EduMindApp()));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [authStateProvider.overrideWith(_FakeAuthedNotifier.new)],
+        child: const EduMindApp(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.byType(NavigationDestination), findsNWidgets(5));

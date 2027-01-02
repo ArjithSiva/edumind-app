@@ -1,13 +1,76 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../screens/auth/boot_screen.dart';
+import '../screens/auth/login_screen.dart';
+import '../screens/auth/onboarding_screen.dart';
+import '../screens/auth/register_screen.dart';
+import '../screens/auth/reset_password_screen.dart';
+import '../screens/auth/verify_email_screen.dart';
 import '../screens/placeholder_hub_screens.dart';
 import '../screens/shell_screen.dart';
+import '../state/auth_state.dart';
+import 'package:material_ui/material_ui.dart';
+
+class _AuthRefreshNotifier extends ChangeNotifier {
+  _AuthRefreshNotifier(Ref ref) {
+    ref.listen<AuthState>(authStateProvider, (_, _) => notifyListeners());
+  }
+}
 
 final appRouterProvider = Provider<GoRouter>((ref) {
+  final refresh = _AuthRefreshNotifier(ref);
+  ref.onDispose(refresh.dispose);
+
   return GoRouter(
-    initialLocation: '/today',
+    initialLocation: '/boot',
+    refreshListenable: refresh,
+    redirect: (context, state) {
+      final auth = ref.read(authStateProvider);
+      final loc = state.matchedLocation;
+
+      if (auth.status == AuthStatus.booting) {
+        return loc == '/boot' ? null : '/boot';
+      }
+
+      const publicPaths = {'/login', '/register', '/reset-password'};
+      final isPublic = publicPaths.contains(loc);
+
+      if (auth.status == AuthStatus.unauthenticated) {
+        return isPublic ? null : '/login';
+      }
+
+      // Authenticated
+      if (loc == '/boot' || loc == '/login' || loc == '/register') {
+        return '/today';
+      }
+      return null;
+    },
     routes: [
+      GoRoute(
+        path: '/boot',
+        pageBuilder: (_, _) => const NoTransitionPage(child: BootScreen()),
+      ),
+      GoRoute(
+        path: '/login',
+        pageBuilder: (_, _) => const NoTransitionPage(child: LoginScreen()),
+      ),
+      GoRoute(
+        path: '/register',
+        pageBuilder: (_, _) => const NoTransitionPage(child: RegisterScreen()),
+      ),
+      GoRoute(
+        path: '/reset-password',
+        builder: (_, _) => const ResetPasswordScreen(),
+      ),
+      GoRoute(
+        path: '/verify-email',
+        builder: (_, _) => const VerifyEmailScreen(),
+      ),
+      GoRoute(
+        path: '/onboarding',
+        builder: (_, _) => const OnboardingScreen(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return ShellScreen(navigationShell: navigationShell);

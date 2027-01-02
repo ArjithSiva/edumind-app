@@ -373,3 +373,16 @@ Verified: `npm run lint` (clean), `npm test` (58/58 across 15 files), client pro
   - Note: Local Windows environment has `ANDROID_HOME`/`ANDROID_SDK_ROOT` unset, so signed APK builds run on GitHub Actions.
 - **Verified:** `flutter analyze` (0 issues), `flutter test` (5/5 passing, including `Set-Cookie` parsing, demo in-memory isolation, 5-tab shell, and `Math.tex` LaTeX rendering). Not tested on a real phone yet.
 - **Phase 0 key files:** `mobile/pubspec.yaml`, `mobile/android/app/build.gradle.kts`, `mobile/android/app/src/main/AndroidManifest.xml`, `mobile/lib/config/app_config.dart`, `mobile/lib/theme/app_tokens.dart`, `mobile/lib/theme/app_theme.dart`, `mobile/lib/services/token_store.dart`, `mobile/lib/services/api_client.dart`, `mobile/lib/state/providers.dart`, `mobile/lib/widgets/primitives.dart`, `mobile/lib/router/app_router.dart`, `mobile/lib/screens/shell_screen.dart`, `mobile/lib/screens/placeholder_hub_screens.dart`, `mobile/lib/main.dart`, `mobile/test/phase0_test.dart`, `.github/workflows/flutter-release.yml`.
+
+### Native Flutter Android App (`flutter-app` branch) — Phase 1 (2027-01-02)
+- **Pre-coding checks confirmed:**
+  - `X-Timezone` requires IANA strings (`Intl.DateTimeFormat` in `server/src/services/activity.js`); added `flutter_timezone` (`5.1.1`) via `TimezoneService` with safe `UTC` fallback in tests.
+  - Reset password & verify email use single-use URL tokens (`?token=...`), so mobile screens support pasting the full URL or token plus `"I verified in browser — Refresh"`.
+  - `tourDoneAt` lives on `User` (`PUT /api/auth/me { tourDone: true }`, mirrored locally under `edumind-tour-done:<userId>`); `AiDataNotice` is stateless.
+- **Phase 1 changes:**
+  - Added `lib/models/user_model.dart`, `lib/services/offline_cache.dart` (skips demo users, `clearUserScope()` on sign-out/401/demo switch), `lib/services/timezone_service.dart`, and `lib/state/auth_state.dart` (`AuthStatus.booting`/`authenticated`/`unauthenticated`, `sessionEpochProvider` resets user-scoped Riverpod providers, offline cache hydration on non-401 network errors).
+  - Updated `lib/services/api_client.dart` to send IANA `X-Timezone`.
+  - Added `lib/screens/auth/{boot,login,register,reset_password,verify_email,onboarding}_screen.dart` (including 5-step adaptive placement assessment via `/api/assessment/start` & `/answer` with `ModelPickerChip`).
+  - Added `lib/widgets/{ai_data_notice,feature_tour,model_picker}.dart` (live `GET /api/models` picker sheet, 6-step native feature tour auto-shown for new/demo accounts).
+  - Updated `lib/router/app_router.dart` (explicit `/boot` guard so `/login` never flashes on cold start) and `lib/screens/shell_screen.dart` (offline banner + Retry, auto-tour hook).
+- **Verified:** `flutter analyze` (0 issues), `flutter test` (11/11 passing across `phase0_test.dart` and `phase1_test.dart`). Not tested on a real phone yet.

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../config/app_config.dart';
+import 'timezone_service.dart';
 import 'token_store.dart';
 
 /// Extracts the value of [cookieName] from all `Set-Cookie` header lines.
@@ -61,6 +62,7 @@ class ApiClient {
     required this.tokenStore,
     String? baseUrl,
     this.onUnauthorized,
+    this.timezoneService = const TimezoneService(),
     Dio? dio,
   }) : dio = dio ??
             Dio(
@@ -86,6 +88,7 @@ class ApiClient {
   final TokenStore tokenStore;
   final Dio dio;
   final void Function()? onUnauthorized;
+  final TimezoneService timezoneService;
 
   static const Set<String> _authPaths = {
     '/auth/login',
@@ -104,7 +107,7 @@ class ApiClient {
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
-    options.headers['X-Timezone'] = DateTime.now().timeZoneName;
+    options.headers['X-Timezone'] = await timezoneService.getIanaTimezone();
     final token = await tokenStore.read();
     if (token != null && token.isNotEmpty) {
       options.headers['Authorization'] = 'Bearer $token';

@@ -1,12 +1,16 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../config/app_config.dart';
+import '../state/auth_state.dart';
 import '../state/providers.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
+import '../widgets/feature_tour.dart';
+import '../widgets/model_picker.dart';
 import '../widgets/primitives.dart';
 
 class _HubScaffold extends StatelessWidget {
@@ -62,14 +66,12 @@ class TodayPlaceholderScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tokens;
-    final themeMode = ref.watch(themeModeProvider);
-    final isDark = themeMode == ThemeMode.dark ||
-        (themeMode == ThemeMode.system &&
-            MediaQuery.platformBrightnessOf(context) == Brightness.dark);
+    final user = ref.watch(authStateProvider).user;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return _HubScaffold(
       title: 'Today',
-      subtitle: 'What to study now',
+      subtitle: user == null ? 'What to study now' : 'Welcome back, ${user.name.split(" ").first}',
       actions: [
         IconButton(
           tooltip: isDark ? 'Switch to light theme' : 'Switch to dark theme',
@@ -84,9 +86,15 @@ class TodayPlaceholderScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SoftBadge(
-                  label: 'Phase 0 Foundation',
-                  icon: LucideIcons.layers,
+                Row(
+                  children: [
+                    SoftBadge(
+                      label: user?.isDemo == true ? 'Demo session (in-memory)' : 'Signed in',
+                      icon: user?.isDemo == true ? LucideIcons.sparkles : LucideIcons.shieldCheck,
+                    ),
+                    const Spacer(),
+                    const ModelPickerChip(),
+                  ],
                 ),
                 const SizedBox(height: 12),
                 Text(
@@ -95,7 +103,7 @@ class TodayPlaceholderScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Clean Layered Material 3 shell, offline bundled fonts, secure cookie-to-Bearer API client, and 5-tab navigation are ready.',
+                  'Phase 1 complete: Auth, onboarding, adaptive placement assessment, feature tour, model picker, and offline cache are live.',
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 12),
@@ -122,7 +130,7 @@ class TodayPlaceholderScreen extends ConsumerWidget {
           const EmptyStateView(
             icon: LucideIcons.calendarDays,
             title: 'Dashboard & Planner coming in Phase 2',
-            message: 'Auth, onboarding, and model picker are scheduled next in Phase 1.',
+            message: 'Goals, "Rebuild my week", focus timer, and assignments with .md export are next.',
           ),
         ],
       ),
@@ -139,6 +147,7 @@ class TutorPlaceholderScreen extends StatelessWidget {
     return _HubScaffold(
       title: 'AI Tutor',
       subtitle: 'Streaming chat, voice & read aloud',
+      actions: const [ModelPickerChip(capability: 'chat')],
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -209,18 +218,71 @@ class PracticePlaceholderScreen extends StatelessWidget {
   }
 }
 
-class MePlaceholderScreen extends StatelessWidget {
+class MePlaceholderScreen extends ConsumerWidget {
   const MePlaceholderScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return const _HubScaffold(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(authStateProvider).user;
+
+    return _HubScaffold(
       title: 'Me',
-      subtitle: 'Insights, career, friends, groups & settings',
-      body: EmptyStateView(
-        icon: LucideIcons.user,
-        title: 'Me arrives in Phases 6–7',
-        message: 'Progress charts, weekly report, exam readiness, career roadmaps, streaks, leaderboards, groups, and settings.',
+      subtitle: user?.email ?? 'Insights, career, friends, groups & settings',
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (user != null)
+            SurfaceCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(user.name, style: Theme.of(context).textTheme.titleLarge),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${user.stream} · ${user.year.isEmpty ? "Learner" : user.year}',
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (!user.isDemo && !user.isEmailVerified)
+                        OutlinedButton.icon(
+                          onPressed: () => context.push('/verify-email'),
+                          icon: const Icon(LucideIcons.mailCheck, size: 16),
+                          label: const Text('Verify email'),
+                        ),
+                      OutlinedButton.icon(
+                        onPressed: () => context.push('/onboarding'),
+                        icon: const Icon(LucideIcons.compass, size: 16),
+                        label: const Text('Placement check'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => showFeatureTour(
+                          context,
+                          onComplete: () => ref.read(authStateProvider.notifier).markTourDone(),
+                        ),
+                        icon: const Icon(LucideIcons.sparkles, size: 16),
+                        label: const Text('Replay tour'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => ref.read(authStateProvider.notifier).logout(),
+                        icon: const Icon(LucideIcons.logOut, size: 16),
+                        label: const Text('Sign out'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 12),
+          const EmptyStateView(
+            icon: LucideIcons.user,
+            title: 'Insights, social & settings arrive in Phases 6–7',
+            message: 'Progress charts, weekly report, exam readiness, career roadmaps, streaks, leaderboards, groups, and full settings.',
+          ),
+        ],
       ),
     );
   }
