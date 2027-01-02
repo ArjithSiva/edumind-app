@@ -9,6 +9,7 @@ import '../screens/auth/reset_password_screen.dart';
 import '../screens/auth/verify_email_screen.dart';
 import '../screens/library/library_screen.dart';
 import '../screens/placeholder_hub_screens.dart';
+import '../screens/practice/practice_screen.dart';
 import '../screens/shell_screen.dart';
 import '../screens/today/today_screen.dart';
 import '../screens/tutor/tutor_screen.dart';
@@ -114,7 +115,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/practice',
                 pageBuilder: (context, state) => const NoTransitionPage(
-                  child: PracticePlaceholderScreen(),
+                  child: PracticeScreen(),
                 ),
               ),
             ],

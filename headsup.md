@@ -420,3 +420,12 @@ Verified: `npm run lint` (clean), `npm test` (58/58 across 15 files), client pro
   - Built `lib/screens/library/flashcards_tab.dart`: due-today SM-2 review card with reduced-motion-safe flip and scrollable `MarkdownMathView` faces, Again/Hard/Good/Easy (`1/3/4/5`) ratings invalidating `dashboardProvider`, add card, AI deck generator (`/generate` + `/bulk`), deck sharing (`share_plus` + `https://edumind-app.vercel.app/share/deck/<slug>`), and cloning from pasted URL or slug.
   - Built `lib/screens/library/library_screen.dart` and wired it into `lib/router/app_router.dart`.
 - **Verified:** `flutter analyze` (0 issues), `flutter test` (20/20 passing across `phase0`–`phase4`, incl. `320px` `LibraryScreen` & flashcard flip test). Not tested on a real phone yet.
+
+### Native Flutter Android App (`flutter-app` branch) — Phase 5 (2027-01-02)
+- **Phase 4 sanity check confirmed:** `notes_tab.dart` attaches at most 1 file per `/api/notes/extract` request, so the 2.7 MB check equals the combined total cap.
+- **Phase 5 changes:**
+  - Added `lib/models/practice_models.dart` and `lib/state/practice_providers.dart` (cached Saved Questions, Quiz History, and Mock Overview; skips Demo).
+  - Built `lib/screens/practice/quiz_tab.dart`: all 4 quiz types (`mcq`, `true-false`, `numerical` with decimal/signed keypad, `assertion-reason`), `MarkdownMathView` rendering, topic suggestion, bookmark toggle, server-side grading + auto revision-task banner, `PopScope` leave confirmation, Saved Questions bank, Recent Attempts history, `ModelPickerChip`, `AiDataNotice`. Invalidates `dashboardProvider` & `plannerProvider` on submit.
+  - Built `lib/screens/practice/mock_tab.dart`: Aptitude, Timed Exam, Technical & HR STAR interview launcher with daily quota badge, wall-clock `endTime` + `WidgetsBindingObserver` (`resumed`) countdown (`tabular-nums`) with single-fire auto-submit guard, `PopScope` exit confirmation, accessible `320px`-safe Question Palette sheet (icons + labels, not color alone), `"Disagree with grade"` flagging, and review reports.
+  - Built `lib/screens/practice/practice_screen.dart` and wired it into `lib/router/app_router.dart`.
+- **Verified:** `flutter analyze` (0 issues), `flutter test` (22/22 passing across `phase0`–`phase5`, incl. `320px` `PracticeScreen` showing all 4 quiz types). Not tested on a real phone yet.
