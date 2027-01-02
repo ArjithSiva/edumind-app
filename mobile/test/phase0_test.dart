@@ -5,7 +5,6 @@ import 'package:edumind_app/services/api_client.dart';
 import 'package:edumind_app/services/token_store.dart';
 import 'package:edumind_app/state/auth_state.dart';
 import 'package:edumind_app/state/today_providers.dart';
-import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -89,7 +88,7 @@ void main() {
     await tester.tap(find.text('Tutor'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(Math), findsOneWidget);
-    expect(find.text('LaTeX engine check'), findsOneWidget);
+    expect(find.text('AI Tutor'), findsOneWidget);
+    expect(find.text('Ask anything'), findsOneWidget);
   });
 }

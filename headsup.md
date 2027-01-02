@@ -399,3 +399,15 @@ Verified: `npm run lint` (clean), `npm test` (58/58 across 15 files), client pro
   - Built `lib/screens/today/{today_screen,dashboard_tab,planner_tab,assignments_tab}.dart`: responsive `320px`-safe KPI grid, weak-topic callouts, due flashcards link, activity feed, goals CRUD, tasks toggle/reschedule/delete/add, `"Rebuild my week"` confirmation dialog (`POST /api/planner/generate` replaces uncompleted auto-scheduled tasks only), assignment generation + topic suggestion + submission grading + `.md` export.
   - Wired `TodayScreen` into `lib/router/app_router.dart`; scrollable underline tabs fix `320px` overflow.
 - **Verified:** `flutter analyze` (0 issues), `flutter test` (13/13 passing across `phase0_test.dart`, `phase1_test.dart`, `phase2_test.dart` including `320px` `TodayScreen` layout test). Not tested on a real phone yet.
+
+### Native Flutter Android App (`flutter-app` branch) — Phase 3 (2027-01-02)
+- **Backend contract verified:**
+  - `POST /api/tutor/ask/stream` emits SSE events: `meta`, `delta`, `done` (`sessionId`, `messageId`, `source`, `provider`, `model`, `resources`), and `error`.
+  - `POST /api/voice/transcribe` accepts raw `audio/*` bytes (`<= 2 MB`, max `60s`) with `Content-Type: audio/mp4` (AAC-LC `.m4a` mono 16kHz/32kbps).
+- **Phase 3 changes:**
+  - Added `flutter_markdown_plus` (`2.0.2`), `record` (`7.2.0`), `flutter_tts` (`4.2.5`), and `url_launcher` (`6.3.3`).
+  - Updated `AndroidManifest.xml` with `RECORD_AUDIO` permission and Android 11+ `<queries>` `TTS_SERVICE` intent.
+  - Added `lib/models/tutor_models.dart` (incl. `markdownToSpeech` stripping code blocks, LaTeX, links, headings), `lib/services/tutor_sse_parser.dart` (`utf8.decoder` + line buffer), `lib/services/tutor_speech_service.dart`, and `lib/widgets/markdown_math_view.dart` (copyable fenced code blocks + `flutter_math_fork` with `onErrorFallback`; constructs `MarkdownStyleSheet` directly to avoid Flutter 3.50 `material_ui` vs `flutter/material` `ThemeData` mismatch).
+  - Built `lib/screens/tutor/{tutor_screen,tutor_sessions_sheet}.dart`: SSE streaming with Stop (`CancelToken`, keeps partial reply) & Regenerate, cached searchable sessions sheet (pin/rename/delete), thumbs up/down feedback, copy, read aloud, off-topic guard card, Groq Whisper voice recording (60s/2MB guard, deletes temp file after upload), and Hands-free toggle (stops mic/TTS on leave or background).
+  - Wired `TutorScreen` into `lib/router/app_router.dart`.
+- **Verified:** `flutter analyze` (0 issues), `flutter test` (17/17 passing across `phase0`–`phase3`, incl. split multibyte UTF-8 SSE chunks, `markdownToSpeech`, malformed mid-stream LaTeX fallback, and `320px` `TutorScreen`). Not tested on a real phone yet.
