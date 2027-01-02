@@ -30,7 +30,7 @@ val hasPropsSigning = keystorePropertiesFile.exists() &&
 
 android {
     namespace = "com.edumind.app"
-    compileSdk = 35
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
